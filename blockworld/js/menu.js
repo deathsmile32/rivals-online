@@ -1,0 +1,221 @@
+'use strict';
+// ===================== 世界存檔清單 =====================
+const Saves = {
+  list() { return lsGet('bwd_worlds', []); },
+  write(l) { lsSet('bwd_worlds', l); },
+  create(o) {
+    const id = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    const meta = { id, name: o.name || '新的世界', mode: o.mode || 'survival', diff: o.diff || 'normal', gun: !!o.gun, seed: o.seed != null && o.seed !== '' ? strSeed(o.seed) : Math.floor(Math.random() * 2e9), created: Date.now(), played: Date.now(), cheats: o.mode === 'creative' };
+    const l = this.list(); l.unshift(meta); this.write(l);
+    return meta;
+  },
+  get(id) { return this.list().find(w => w.id === id); },
+  touch(id) { const l = this.list(); const w = l.find(x => x.id === id); if (w) { w.played = Date.now(); l.sort((a, b) => b.played - a.played); this.write(l); } },
+  async deleteWorld(id) { this.write(this.list().filter(w => w.id !== id)); await Store.del('w_' + id); },
+};
+
+// ===================== 選單 =====================
+const MODE_NAME = { survival: '生存', creative: '創造', hardcore: '極限' };
+const Menu = {
+  gunFilter: false, newMode: 'survival', newDiff: 'normal',
+  show(id) {
+    document.querySelectorAll('.mscreen').forEach(el => el.classList.toggle('hidden', el.id !== id));
+    $('menu').classList.remove('hidden');
+    if (id === 'mPlay') this.renderWorlds();
+    if (id === 'mFriends') { this.renderFriends(); if (Cloud.S) Cloud.poll(); }
+    if (id === 'mOptions') this.renderOptions();
+    if (id === 'mKeys') this.renderKeys();
+    this.renderAccount();
+  },
+  playerName() {
+    if (Cloud.S) return Cloud.S.name;
+    let n = ($('pname') && $('pname').value || '').trim().slice(0, 16) || lsGet('bwd_name', '');
+    if (!n) n = '玩家' + Math.floor(Math.random() * 900 + 100);
+    lsSet('bwd_name', n);
+    return n;
+  },
+  status(msg, err) {
+    $('statusText').textContent = msg; $('statusText').className = err ? 'err' : '';
+    $('statusBack').style.display = err ? '' : 'none';
+    if (!game) this.show('mStatus');
+  },
+  // ---------- 世界清單 ----------
+  openPlay(gun) { this.gunFilter = !!gun; $('playTitle').textContent = gun ? '🔫 槍戰模式' : '選擇世界'; $('playSub').textContent = gun ? '跟生存一樣，但是沒有劍和弓，只能用鋼做的槍（鐵錠放進熔爐 → 鋼錠）' : '單人玩，或開房間讓朋友加入（最多 8 人）'; this.show('mPlay'); },
+  renderWorlds() {
+    const l = Saves.list().filter(w => !!w.gun === this.gunFilter);
+    let h = '';
+    if (!l.length) h = '<div class="empty">還沒有世界，按下面的「建立新世界」</div>';
+    for (const w of l) {
+      const d = new Date(w.played);
+      h += `<div class="world"><div class="wicon">${w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️'}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
+        <div class="wbtn"><button class="mc green" onclick="Menu.playWorld('${w.id}')">開始</button><button class="mc blue" onclick="Menu.hostWorld('${w.id}')">開房間</button><button class="mc red sm" onclick="Menu.delWorld('${w.id}')">🗑</button></div></div>`;
+    }
+    $('worldList').innerHTML = h;
+    $('pname').value = Cloud.S ? Cloud.S.name : lsGet('bwd_name', '');
+    $('pname').disabled = !!Cloud.S;
+  },
+  async delWorld(id) {
+    const w = Saves.get(id); if (!w) return;
+    if (!confirm('確定要刪除「' + w.name + '」嗎？刪掉就救不回來了')) return;
+    await Saves.deleteWorld(id); this.renderWorlds();
+  },
+  openCreate() {
+    $('newName').value = this.gunFilter ? '槍戰世界' : '新的世界'; $('newSeed').value = '';
+    this.newMode = 'survival'; this.newDiff = 'normal';
+    this.renderCreate();
+    this.show('mCreate');
+  },
+  renderCreate() {
+    document.querySelectorAll('[data-nm]').forEach(b => b.classList.toggle('on', b.dataset.nm === this.newMode));
+    document.querySelectorAll('[data-nd]').forEach(b => b.classList.toggle('on', b.dataset.nd === this.newDiff));
+    $('modeHint').textContent = { survival: '會餓、會受傷，要收集資源才能做東西', creative: '可以飛、方塊無限，不會受傷', hardcore: '跟生存一樣，但是死掉時如果沒有床，世界就會被刪除' }[this.newMode];
+    $('createTitle').textContent = this.gunFilter ? '建立槍戰世界' : '建立新世界';
+  },
+  createWorld(host) {
+    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.gunFilter, seed: $('newSeed').value.trim() });
+    if (host) this.hostWorld(meta.id); else this.playWorld(meta.id);
+  },
+  async loadSave(id) { const s = await Store.get('w_' + id); return s || {}; },
+  async playWorld(id) {
+    SFX.init();
+    const meta = Saves.get(id); if (!meta) return;
+    this.status('正在載入世界…');
+    const save = await this.loadSave(id);
+    setTimeout(() => startGame({ mode: 'solo', meta, save, name: this.playerName() }), 30);
+  },
+  async hostWorld(id) {
+    SFX.init();
+    const meta = Saves.get(id); if (!meta) return;
+    const save = await this.loadSave(id);
+    Net.host(this.playerName(), meta, save);
+  },
+  joinRoom(code) {
+    SFX.init();
+    code = String(code || $('joinCode').value || '').trim().toUpperCase();
+    if (code.length < 4) { UI.toast('請輸入房號'); return; }
+    Net.join(this.playerName(), code);
+  },
+  // ---------- 其他模式 ----------
+  otherGame(k) {
+    switch (k) {
+      case 'gun': this.openPlay(true); break;
+      case 'bedwars': location.href = '../bedwars/'; break;
+      case 'gta': UI.toast('GTA 模式會在第二版加入！'); break;
+      case 'ytpvp': UI.toast('YouTuber PvP 生存：等你的專案做好就匯入'); break;
+      default: UI.toast('這個模式會在之後的版本加入'); break;
+    }
+  },
+  // ---------- 選項 ----------
+  renderOptions() {
+    const S = SET;
+    $('oSens').value = S.sens; $('oVol').value = S.vol; $('oBright').value = S.bright; $('oFov').value = S.fov; $('oDist').value = S.dist; $('oFps').checked = !!S.fps; $('oQuality').value = S.quality;
+    this.optLabels();
+  },
+  optLabels() {
+    $('lSens').textContent = SET.sens; $('lVol').textContent = SET.vol + '%'; $('lBright').textContent = SET.bright < 20 ? '暗' : SET.bright > 80 ? '超亮' : SET.bright + '%';
+    $('lFov').textContent = SET.fov; $('lDist').textContent = SET.dist + ' 區塊';
+  },
+  setOpt(k, v) {
+    SET[k] = v; saveSettings(); this.optLabels();
+    if (k === 'dist' && game) { game.mesher.dist = v; game.mesher._lastC = null; }
+    if (k === 'quality') applyQuality();
+  },
+  renderKeys() {
+    let h = '';
+    for (const [a, name] of KEY_ACTIONS) h += `<div class="krow"><span>${name}</span><button class="mc sm${this.rebind === a ? ' wait' : ''}" onclick="Menu.startRebind('${a}')">${this.rebind === a ? '按下新按鍵…' : keyLabel(keyOf(a))}</button></div>`;
+    h += '<div class="krow"><span>滑鼠左鍵</span><b>挖方塊／攻擊／開槍</b></div><div class="krow"><span>滑鼠右鍵</span><b>放方塊／使用／瞄準</b></div><div class="krow"><span>1–9／滾輪</span><b>切換物品</b></div>';
+    $('keyList').innerHTML = h;
+  },
+  startRebind(a) { this.rebind = a; this.renderKeys(); },
+  finishRebind(code) {
+    const a = this.rebind; this.rebind = null;
+    if (code !== 'Escape' || a === 'pause') { SET.keys[a] = code; saveSettings(); }
+    this.renderKeys();
+  },
+  resetKeys() { SET.keys = {}; saveSettings(); this.renderKeys(); },
+  // ---------- 好友 ----------
+  renderAccount() {
+    const el = $('acct'); if (!el) return;
+    const online = Cloud.friends.filter(f => Cloud.isOnline(f.uid)).length;
+    el.innerHTML = Cloud.S ? `👤 ${escapeHtml(Cloud.S.name)}` : '👤 未登入';
+    $('friendBadge').textContent = online ? online : '';
+    $('friendBadge').style.display = online || Cloud.invites.length ? '' : 'none';
+    if (Cloud.invites.length) $('friendBadge').textContent = '!';
+  },
+  renderFriends() {
+    const el = $('friendBody'); if (!el) return;
+    if (!Cloud.S) {
+      el.innerHTML = `<div class="sub">用<b>競技對決 ARENA</b> 的帳號登入（同一組名稱和密碼），就可以加好友、看誰在線上、邀請朋友進房間。</div>
+        <label>名稱 <input id="lgName" maxlength="16" autocomplete="username"></label><label>密碼 <input id="lgPw" type="password" maxlength="64" autocomplete="current-password"></label>
+        <div class="row"><button class="mc green" onclick="Menu.doLogin(false)">登入</button><button class="mc" onclick="Menu.doLogin(true)">註冊新帳號</button></div><div id="lgErr" class="err"></div>`;
+      return;
+    }
+    let h = `<div class="acc">已登入：<b>${escapeHtml(Cloud.S.name)}</b> <button class="mc sm" onclick="Cloud.logout()">登出</button></div>`;
+    if (Cloud.err) h += `<div class="err">${escapeHtml(Cloud.err)}</div>`;
+    h += '<div class="row"><input id="addName" placeholder="輸入朋友的名稱" maxlength="16"><button class="mc green" onclick="Menu.doAdd()">加好友</button></div><div id="addErr" class="err"></div>';
+    if (Cloud.invites.length) {
+      h += '<div class="sec">通知</div>';
+      for (const i of Cloud.invites) h += `<div class="inv">${i.kind === 'room' ? `🎮 <b>${escapeHtml(i.fromName)}</b> 邀請你加入房間 <b>${escapeHtml(i.code)}</b>` : `👋 <b>${escapeHtml(i.fromName)}</b> 想加你好友`}<span><button class="mc sm green" onclick="Cloud.acceptInvite('${i.doc}')">${i.kind === 'room' ? '加入' : '接受'}</button><button class="mc sm" onclick="Cloud.dismiss('${i.doc}')">✕</button></span></div>`;
+    }
+    h += `<div class="sec">好友（${Cloud.friends.length}）</div>`;
+    if (!Cloud.friends.length) h += '<div class="empty">還沒有好友</div>';
+    const sorted = Cloud.friends.slice().sort((a, b) => Cloud.isOnline(b.uid) - Cloud.isOnline(a.uid));
+    for (const f of sorted) {
+      const on = Cloud.isOnline(f.uid), d = Cloud.online[f.uid] || {};
+      const icon = `<img src="${steveHead(f.name)}">`;
+      h += `<div class="friend"><div class="fhead">${icon}${on ? '<i class="dot"></i>' : ''}</div><div class="finfo"><b>${escapeHtml(f.name)}</b><span>${on ? (d.room ? '在房間 ' + escapeHtml(d.room) + ' 裡' : '在線上') : '離線'}</span></div><div class="fbtn">`;
+      if (on && d.room) h += `<button class="mc sm green" onclick="Menu.joinRoom('${escapeHtml(d.room)}')">加入</button>`;
+      if (Cloud.room) h += `<button class="mc sm blue" onclick="Menu.doInvite('${f.uid}')">邀請</button>`;
+      h += `<button class="mc sm red" onclick="if(confirm('刪除好友？'))Cloud.removeFriend('${f.uid}')">✕</button></div></div>`;
+    }
+    el.innerHTML = h;
+  },
+  async doLogin(signup) {
+    $('lgErr').textContent = signup ? '正在註冊…' : '正在登入…';
+    try { await Cloud.login($('lgName').value, $('lgPw').value, signup); this.renderFriends(); this.renderAccount(); }
+    catch (e) { $('lgErr').textContent = Cloud.errText(e); }
+  },
+  async doAdd() {
+    $('addErr').textContent = '';
+    try { await Cloud.addFriend($('addName').value); }
+    catch (e) { const el = $('addErr'); if (el) el.textContent = Cloud.errText(e); }
+  },
+  async doInvite(uid) { try { await Cloud.invite(uid); UI.toast('邀請送出了！'); } catch (e) { UI.toast(Cloud.errText(e)); } },
+};
+// 好友頭像（像素臉）
+const headCache = {};
+function steveHead(name) {
+  if (headCache[name]) return headCache[name];
+  const v = Math.abs(strSeed(name)) % 64;
+  const tex = playerSkin('face', v);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+  const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(tex.image, 0, 0, 32, 32);
+  return (headCache[name] = cv.toDataURL());
+}
+
+// ===================== 暫停選單 =====================
+const Pause = {
+  open() {
+    if (!game) return;
+    $('pause').classList.remove('hidden');
+    game.paused = true;
+    let h = '';
+    if (Net.role === 'host') h += `<div class="code">房號 <b>${Net.code}</b><button class="mc sm" onclick="Pause.copy()">複製邀請連結</button></div>`;
+    else if (Net.role === 'client') h += `<div class="code">在房間 <b>${Net.code}</b> 裡</div>`;
+    $('pauseInfo').innerHTML = h;
+    $('pauseFriends').style.display = Net.role === 'host' && Cloud.S ? '' : 'none';
+    $('pauseOpen').style.display = game.mode === 'solo' && !game.hardcore ? '' : 'none';
+  },
+  close() { $('pause').classList.add('hidden'); $('pauseOpt').classList.add('hidden'); if (game) game.paused = false; requestLock(); },
+  copy() { const url = Net.inviteLink(); try { navigator.clipboard.writeText(url); UI.toast('已複製！把連結傳給朋友'); } catch (e) { UI.toast(url); } },
+  options() { Menu.show('mOptions'); $('menu').classList.add('ingame'); },
+  backFromOptions() { if (game) { $('menu').classList.add('hidden'); $('menu').classList.remove('ingame'); } else Menu.show('mTitle'); },
+  async openToLan() {
+    if (!game || game.mode !== 'solo') return;
+    await game.saveWorld();
+    const meta = game.meta, save = game.save;
+    toMenu(true);
+    Net.host(Menu.playerName(), meta, save);
+  },
+  async quit() { toMenu(); },
+};

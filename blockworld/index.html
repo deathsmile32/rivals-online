@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b22">
+<title>方塊世界 Online</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- 遊戲畫面 -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="hitmark"></div>
+  <div id="hurt"></div>
+  <div id="portalfx"></div>
+  <div id="firefx"></div>
+  <div id="scope"><div class="hole"></div><div class="h"></div><div class="v"></div></div>
+  <div id="boss"><div class="bname">終界龍</div><div class="bbar"><div id="bossfill"></div></div></div>
+  <div id="debug"></div>
+  <div id="chatlog"></div>
+  <input id="chatin" maxlength="120" autocomplete="off" placeholder="輸入訊息，按 Enter 送出（/ 開頭是指令）">
+  <div id="ammo"></div>
+  <div id="bottom">
+    <div id="itemName"></div>
+    <div id="stats">
+      <div class="col"><div id="armorbar" class="icons"></div><div id="hearts" class="icons"></div></div>
+      <div class="col r"><div id="air" class="icons"></div><div id="food" class="icons"></div></div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+  <div id="loading"><div>正在載入區塊…</div></div>
+</div>
+<div id="toast"></div>
+<div id="sleepfade"></div>
+
+<!-- 手機觸控 -->
+<div id="touch" class="hidden">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="ttop">
+    <button id="tInv">物品欄</button><button id="tReload">換彈</button><button id="tMode">模式</button><button id="tDrop">丟</button><button id="tView">視角</button><button id="tChat">聊天</button><button id="tPause">❚❚</button>
+  </div>
+  <button id="tAtk" class="tb">⛏<span>挖／打／射</span></button>
+  <button id="tUse" class="tb">▣<span>放／用／瞄</span></button>
+  <button id="tJump" class="tb">跳</button>
+  <button id="tSneak" class="tb">蹲</button>
+</div>
+
+<!-- 物品欄畫面 -->
+<div id="screen" class="hidden"><div id="panel"></div></div>
+<div id="cursor"></div>
+
+<!-- 死亡 -->
+<div id="death" class="hidden"><div class="dbox"><h1 id="deathTitle">你死了！</h1><div id="deathText"></div><div id="deathBtns"></div></div></div>
+<!-- 通關 -->
+<div id="credits" class="hidden"><div class="roll">
+  <h1>🐉 恭喜通關！</h1>
+  <p>你打倒了終界龍，拯救了方塊世界。</p>
+  <p>從一棵樹開始，你做出了木鎬、石鎬、鐵鎬、金鎬、鑽石鎬，<br>點燃了地獄傳送門，在地獄要塞打倒烈焰使者，<br>用終界之眼找到要塞，最後跳進了終界。</p>
+  <p>── 方塊世界 Online ──</p>
+  <p>遊戲設計：月狼<br>程式：Claude</p>
+  <p>謝謝你玩這個遊戲！<br>你可以繼續在這個世界生存、建造。</p>
+</div><button class="mc" onclick="UI.hideCredits()">繼續遊戲</button></div>
+<div id="pause" class="hidden"><div class="pbox">
+  <h2>遊戲暫停</h2>
+  <div id="pauseInfo"></div>
+  <button class="mc" onclick="Pause.close()">回到遊戲</button>
+  <button class="mc" id="pauseOpen" onclick="Pause.openToLan()">開放給朋友（開房間）</button>
+  <button class="mc" id="pauseFriends" onclick="Menu.show('mFriends');$('menu').classList.add('ingame')">邀請好友</button>
+  <button class="mc" onclick="Pause.options()">選項</button>
+  <button class="mc red" onclick="Pause.quit()">儲存並回到主選單</button>
+</div></div>
+<div id="pauseOpt" class="hidden"></div>
+<div id="loadingGen" class="hidden"><div class="spin"></div><div>正在產生世界…</div></div>
+
+<!-- 主選單 -->
+<div id="menu">
+  <div id="acct" onclick="Menu.show('mFriends')"></div>
+
+  <section id="mTitle" class="mscreen">
+    <div class="logo"><span class="l1">方塊世界</span><span class="l2">ONLINE</span><span class="splash">有槍可以用！</span></div>
+    <button class="mc big" onclick="Menu.openPlay(false)">Play</button>
+    <button class="mc big" onclick="Menu.show('mOptions')">Option</button>
+    <button class="corner left" onclick="Menu.show('mFriends')" title="好友"><img id="friendIcon"><span>好友</span><i id="friendBadge"></i></button>
+    <button class="corner right" onclick="Menu.show('mOther')" title="其他模式"><span class="og">🎮</span><span>Other Game</span></button>
+    <div class="ver">第一版：生存／創造／極限＋槍戰模式</div>
+  </section>
+
+  <section id="mPlay" class="mscreen hidden">
+    <h2 id="playTitle">選擇世界</h2>
+    <div class="sub" id="playSub"></div>
+    <label class="namerow">你的名字 <input id="pname" maxlength="16" placeholder="玩家名稱"></label>
+    <div id="worldList" class="list"></div>
+    <div class="row">
+      <button class="mc green" onclick="Menu.openCreate()">建立新世界</button>
+      <button class="mc blue" onclick="Menu.show('mJoin')">加入朋友的房間</button>
+      <button class="mc" onclick="Menu.show('mTitle')">返回</button>
+    </div>
+  </section>
+
+  <section id="mCreate" class="mscreen hidden">
+    <h2 id="createTitle">建立新世界</h2>
+    <label>世界名稱 <input id="newName" maxlength="24"></label>
+    <div class="lbl">遊戲模式</div>
+    <div class="row"><button class="mc tog" data-nm="survival">生存</button><button class="mc tog" data-nm="creative">創造</button><button class="mc tog" data-nm="hardcore">極限</button></div>
+    <div class="sub" id="modeHint"></div>
+    <div class="lbl">難度</div>
+    <div class="row"><button class="mc tog" data-nd="easy">簡單</button><button class="mc tog" data-nd="normal">普通</button><button class="mc tog" data-nd="hard">困難</button></div>
+    <label>種子（可以不填）<input id="newSeed" maxlength="20" placeholder="隨機"></label>
+    <div class="row">
+      <button class="mc green" onclick="Menu.createWorld(false)">建立並開始</button>
+      <button class="mc blue" onclick="Menu.createWorld(true)">建立並開房間</button>
+      <button class="mc" onclick="Menu.show('mPlay')">取消</button>
+    </div>
+  </section>
+
+  <section id="mJoin" class="mscreen hidden">
+    <h2>加入朋友的房間</h2>
+    <div class="sub">輸入朋友給你的房號（房主要先在遊戲裡開好房間）</div>
+    <input id="joinCode" class="code" maxlength="8" placeholder="房號" style="text-transform:uppercase">
+    <div class="row"><button class="mc green" onclick="Menu.joinRoom()">加入</button><button class="mc" onclick="Menu.openPlay(Menu.gunFilter)">返回</button></div>
+    <div class="sub">也可以登入帳號，從「好友」頁面直接加入</div>
+  </section>
+
+  <section id="mOptions" class="mscreen hidden">
+    <h2>選項</h2>
+    <div class="opts">
+      <label>滑鼠靈敏度 <b id="lSens"></b><input type="range" id="oSens" min="1" max="100"></label>
+      <label>音量 <b id="lVol"></b><input type="range" id="oVol" min="0" max="100"></label>
+      <label>亮度 <b id="lBright"></b><input type="range" id="oBright" min="0" max="100"></label>
+      <label>視野 FOV <b id="lFov"></b><input type="range" id="oFov" min="50" max="110"></label>
+      <label>顯示距離 <b id="lDist"></b><input type="range" id="oDist" min="2" max="10"></label>
+      <label>畫質 <select id="oQuality"><option value="auto">自動</option><option value="low">低（電腦比較舊選這個）</option><option value="mid">中</option><option value="high">高</option></select></label>
+      <label class="chk"><input type="checkbox" id="oFps"> 顯示 FPS</label>
+    </div>
+    <div class="row"><button class="mc" onclick="Menu.show('mKeys');$('menu').classList.toggle('ingame', !!game)">快捷鍵設定</button><button class="mc green" onclick="Pause.backFromOptions()">完成</button></div>
+  </section>
+
+  <section id="mKeys" class="mscreen hidden">
+    <h2>快捷鍵設定</h2>
+    <div class="sub">點按鈕，再按想要的按鍵</div>
+    <div id="keyList" class="keys"></div>
+    <div class="row"><button class="mc" onclick="Menu.resetKeys()">恢復預設</button><button class="mc green" onclick="Menu.show('mOptions');$('menu').classList.toggle('ingame', !!game)">完成</button></div>
+  </section>
+
+  <section id="mFriends" class="mscreen hidden">
+    <h2>好友</h2>
+    <div id="friendBody"></div>
+    <div class="row"><button class="mc" onclick="if(game){$('menu').classList.add('hidden');$('menu').classList.remove('ingame')}else Menu.show('mTitle')">返回</button></div>
+  </section>
+
+  <section id="mOther" class="mscreen hidden">
+    <h2>Other Game</h2>
+    <div class="cards">
+      <div class="card ok" onclick="Menu.otherGame('gun')"><div class="ce">🔫</div><b>槍戰模式</b><span>生存＋8 把槍，用鋼做</span></div>
+      <div class="card soon" onclick="Menu.otherGame('gta')"><div class="ce">🚗</div><b>GTA 模式</b><span>第二版</span></div>
+      <div class="card soon" onclick="Menu.otherGame('life')"><div class="ce">🏡</div><b>生活模擬</b><span>第三版</span></div>
+      <div class="card soon" onclick="Menu.otherGame('horror')"><div class="ce">👻</div><b>恐怖模式</b><span>第三版</span></div>
+      <div class="card soon" onclick="Menu.otherGame('verity')"><div class="ce">👁️</div><b>Verity 模式</b><span>第三版</span></div>
+      <div class="card soon" onclick="Menu.otherGame('ytpvp')"><div class="ce">⚔️</div><b>YouTuber PvP 生存</b><span>製作中</span></div>
+      <div class="card ok" onclick="Menu.otherGame('bedwars')"><div class="ce">🛏️</div><b>床戰</b><span>開啟床戰網頁版</span></div>
+      <div class="card soon" onclick="Menu.otherGame('oneblock')"><div class="ce">🟫</div><b>OneBlock</b><span>第三版</span></div>
+    </div>
+    <div class="row"><button class="mc" onclick="Menu.show('mTitle')">返回</button></div>
+  </section>
+
+  <section id="mStatus" class="mscreen hidden">
+    <h2 id="statusText"></h2>
+    <button class="mc" id="statusBack" onclick="Net.leave();Menu.show('mTitle')">返回</button>
+  </section>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/items.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+<script src="js/game2.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/net.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
