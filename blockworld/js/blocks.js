@@ -76,6 +76,20 @@ defB('dead_bush', '枯灌木', { solid: false, opaque: false, cutout: true, hard
 defB('dragon_egg', '龍蛋', { hard: 3, opaque: false, h: 1, blast: 1e9 });
 defB('fire', '火', { solid: false, opaque: false, cutout: true, hard: 0, render: 'cross', drop: null, replace: true, light: 0.9, tex: 'lava', blast: 0 });
 
+// 城市方塊
+defB('asphalt', '柏油路', { hard: 1.5, tool: 'pick', blast: 6 });
+defB('road_line', '道路標線', { hard: 1.5, tool: 'pick', drop: 'asphalt', blast: 6 });
+defB('road_white', '白色標線', { hard: 1.5, tool: 'pick', drop: 'asphalt', blast: 6 });
+defB('sidewalk', '人行道', { hard: 1.5, tool: 'pick', blast: 6 });
+defB('concrete', '水泥', { hard: 1.8, tool: 'pick', blast: 6 });
+defB('white_concrete', '白色水泥', { hard: 1.8, tool: 'pick', blast: 6 });
+defB('red_concrete', '紅色水泥', { hard: 1.8, tool: 'pick', blast: 6 });
+defB('blue_concrete', '藍色水泥', { hard: 1.8, tool: 'pick', blast: 6 });
+defB('bricks', '紅磚', { hard: 2, tool: 'pick', blast: 6 });
+defB('roof', '屋頂', { hard: 1.5, tool: 'pick', blast: 6 });
+defB('metal', '鐵板', { hard: 3, tool: 'pick', blast: 8 });
+defB('lamp', '路燈', { hard: 0.3, light: 1, blast: 1 });
+defB('helipad', '停機坪', { hard: 1.8, tool: 'pick', drop: 'white_concrete', blast: 6 });
 const B_AIR = 0, B_WATER = BL.water, B_LAVA = BL.lava;
 const isSolid = id => BINFO[id].solid;
 const isOpaque = id => BINFO[id].opaque;

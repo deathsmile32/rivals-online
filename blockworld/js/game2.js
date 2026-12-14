@@ -248,6 +248,7 @@ Object.assign(Game.prototype, {
     if (m.dead > 0) { m.dead -= dt; m.vel.x *= 0.8; m.vel.z *= 0.8; if (m.dead <= 0) { this.broadcastFx({ k: 'part', p: [m.pos.x, m.pos.y + 0.6, m.pos.z], c: [0.9, 0.9, 0.9], n: 14, d: m.dim }); this.removeMob(m); } return; }
     if (m.type === 'dragon') { this.updateDragon(m, dt); return; }
     if (m.type === 'crystal') { m.vel.set(0, 0, 0); return; }
+    if (m.D.gta) { this.updateCitizen(m, dt); return; }
     m.age += dt; m.hurtT -= dt; m.cool -= dt; m.flee -= dt; m.angry -= dt;
     liquidAt(w, m);
     const D = m.D, diff = DIFF_MUL[this.diff];
@@ -354,6 +355,7 @@ Object.assign(Game.prototype, {
     for (const dim in dims) {
       const w = this.worlds[dim]; if (!w) continue;
       const ps = dims[dim];
+      if (dim === 'gta') { this.gtaSpawnTick(w, ps); continue; }
       let hostile = 0, passive = 0;
       for (const [, m] of this.mobs) if (m.dim === dim) { if (m.D.hostile) hostile++; else if (m.D.ai === 'passive') passive++; }
       // 太遠的怪物消失
@@ -687,7 +689,7 @@ Object.assign(Game.prototype, {
   },
   // ---------- 傳送門 ----------
   tryLightPortal(w, x, y, z) {
-    if (w.dim === 'end') return false;
+    if (w.dim === 'end' || w.dim === 'gta') return false;
     for (const ax of [0, 2]) {
       const seen = new Set(), q = [[x, y, z]], cells = [];
       let ok = true;
@@ -853,7 +855,7 @@ Object.assign(Game.prototype, {
     this.tickFurnaces(dt);
     if (this.fires) for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i]; f.t -= dt; if (f.t <= 0) { const w = this.worlds[f.d]; if (w && w.get(f.x, f.y, f.z) === BL.fire) this.hostSet(f.d, f.x, f.y, f.z, 0, 0); this.fires.splice(i, 1); } }
     // 大家都在睡覺 → 天亮
-    const ow = [...this.players.values()].filter(p => p.dim === 'ow' && p.alive && !p.spectator);
+    const ow = [...this.players.values()].filter(p => p.dim === this.home && p.alive && !p.spectator);
     if (ow.length && ow.every(p => p.sleeping > 0) && this.dayInfo().night) {
       this.time = Math.ceil(this.time / DAY_LEN) * DAY_LEN + 2;
       for (const p of ow) p.sleeping = 0;
@@ -883,7 +885,7 @@ Object.assign(Game.prototype, {
     if (this.lastNet < 0.1) return;
     this.lastNet = 0;
     const me = this.me;
-    const st = [me.id, me.name, me.dim, +me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2), +me.yaw.toFixed(2), +me.pitch.toFixed(2), me.held() ? me.held().id : '', me.sneak ? 1 : 0, me.armor.map(a => a && a.id), me.alive && !me.spectator ? 1 : 0, this.swingT > 0 ? 1 : 0, this.creative ? 1 : 0, me.sleeping > 0 ? 1 : 0];
+    const st = [me.id, me.name, me.dim, +me.pos.x.toFixed(2), +me.pos.y.toFixed(2), +me.pos.z.toFixed(2), +me.yaw.toFixed(2), +me.pitch.toFixed(2), me.held() ? me.held().id : '', me.sneak ? 1 : 0, me.armor.map(a => a && a.id), me.alive && !me.spectator ? 1 : 0, this.swingT > 0 ? 1 : 0, this.creative ? 1 : 0, me.sleeping > 0 ? 1 : 0, me.wanted || 0, me.variant, me.veh || 0];
     if (this.mode === 'client') {
       this.send({ t: 'st', s: st });
       this._pdT = (this._pdT || 0) + 1;
@@ -927,7 +929,7 @@ Object.assign(Game.prototype, {
   playerJoined(cid, name) {
     const p = new Player(cid, name, false);
     const pd = this.pdata[name];
-    if (pd) p.load(pd); else this.placeAtSpawn(p);
+    if (pd) p.load(pd); else { this.placeAtSpawn(p); if (this.gta) this.starterKit(p); }
     p.netPos.copy(p.pos);
     this.players.set(cid, p);
     const w = this.getWorld(p.dim);

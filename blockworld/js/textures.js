@@ -307,6 +307,20 @@ addTile('flower_red', (put) => { for (let y = 8; y < 16; y++) put(7, y, [60, 130
 addTile('flower_yellow', (put) => { for (let y = 9; y < 16; y++) put(8, y, [60, 130, 40]); put(9, 12, [70, 150, 50]); for (const [x, y] of [[8, 6], [7, 7], [9, 7], [8, 8], [7, 6], [9, 6], [8, 5]]) put(x, y, [250, 220, 40]); put(8, 7, [240, 160, 20]); });
 addTile('dead_bush', (put) => { const br = [[8, 15, 8, 9], [8, 11, 5, 7], [8, 10, 11, 6], [8, 13, 12, 11], [8, 12, 4, 10]]; for (const [x0, y0, x1, y1] of br) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) put(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, [140, 96, 50]); } });
 addTile('dragon_egg', (put, r) => each((x, y) => put(x, y, r() < 0.1 ? [80, 20, 100] : mulC([20, 12, 26], 0.8 + r() * 0.5))));
+// ---- 城市（GTA 模式） ----
+addTile('asphalt', noiseTile([58, 58, 62], 0.14, [[0.06, [44, 44, 48]], [0.03, [80, 80, 84]]]));
+addTile('road_line', (put, r) => each((x, y) => put(x, y, x >= 6 && x <= 9 ? mulC([236, 196, 40], 0.92 + r() * 0.1) : mulC([58, 58, 62], 0.86 + r() * 0.14))));
+addTile('road_white', (put, r) => each((x, y) => put(x, y, mulC([232, 232, 232], 0.9 + r() * 0.1))));
+addTile('sidewalk', (put, r) => each((x, y) => { let c = mulC([170, 170, 166], 0.93 + r() * 0.08); if (x === 0 || y === 0 || x === 8 || y === 8) c = [128, 128, 124]; put(x, y, c); }));
+addTile('concrete', noiseTile([150, 150, 154], 0.06));
+addTile('white_concrete', noiseTile([226, 228, 230], 0.05));
+addTile('red_concrete', noiseTile([170, 40, 40], 0.06));
+addTile('blue_concrete', noiseTile([44, 70, 160], 0.06));
+addTile('bricks', (put, r) => each((x, y) => { const row = Math.floor(y / 4), off = row % 2 ? 4 : 0; const mortar = y % 4 === 3 || (x + off) % 8 === 7; put(x, y, mortar ? mulC([180, 172, 160], 0.9 + r() * 0.1) : mulC([150, 70, 52], 0.85 + r() * 0.25)); }));
+addTile('roof', noiseTile([70, 72, 78], 0.12));
+addTile('metal', (put, r) => each((x, y) => put(x, y, mulC([160, 166, 172], (x % 4 === 0 ? 0.8 : 1) * (0.93 + r() * 0.08)))));
+addTile('lamp', (put, r) => each((x, y) => { const e = x === 0 || y === 0 || x === 15 || y === 15; put(x, y, e ? [60, 60, 64] : mulC([255, 240, 190], 0.92 + r() * 0.08)); }));
+addTile('helipad', (put, r) => each((x, y) => { const H = (x >= 4 && x <= 5 || x >= 10 && x <= 11) && y >= 3 && y <= 12 || (y >= 7 && y <= 8 && x >= 4 && x <= 11); put(x, y, H ? [210, 40, 40] : mulC([226, 228, 230], 0.95 + r() * 0.05)); }));
 for (let s = 0; s < 10; s++) addTile('crack' + s, (put, r) => {
   const rr = mulberry32(77);
   const n = 3 + s * 3;

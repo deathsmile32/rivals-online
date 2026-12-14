@@ -101,7 +101,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const KEY_ACTIONS = [
   ['fwd', '往前', 'KeyW'], ['back', '往後', 'KeyS'], ['left', '往左', 'KeyA'], ['right', '往右', 'KeyD'],
   ['jump', '跳／游泳', 'Space'], ['sneak', '蹲下', 'ShiftLeft'], ['sprint', '衝刺', 'ControlLeft'],
-  ['inv', '物品欄', 'KeyE'], ['drop', '丟出物品', 'KeyQ'], ['reload', '換彈', 'KeyR'], ['firemode', '切換射擊模式', 'KeyB'],
+  ['inv', '物品欄／商店', 'KeyE'], ['enter', '上車／下車', 'KeyF'], ['drop', '丟出物品', 'KeyQ'], ['reload', '換彈', 'KeyR'], ['firemode', '切換射擊模式', 'KeyB'],
   ['view', '切換第一／第三人稱', 'KeyV'], ['chat', '聊天', 'KeyT'], ['debug', '座標資訊', 'F3'], ['pause', '暫停', 'Escape'],
 ];
 const DEFAULT_SET = { sens: 50, vol: 60, bright: 50, fov: 75, dist: 5, quality: 'auto', fps: false, keys: {} };
@@ -187,6 +187,7 @@ const SFX = {
       case 'win': [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f, 0.35, 'triangle', 0.3), i * 160)); break;
       case 'death': [400, 300, 200].forEach((f, i) => setTimeout(() => this.tone(f, f * 0.9, 0.4, 'sawtooth', 0.2), i * 220)); break;
       case 'click': this.tone(1000, 800, 0.03, 'square', 0.08); break;
+      case 'alarm': for (let i = 0; i < 3; i++) setTimeout(() => this.tone(880, 660, 0.18, 'square', 0.12), i * 220); break;
       case 'zombie': this.tone(140, 90, 0.5, 'sawtooth', 0.08 * v); break;
       case 'skeleton': this.noise(0.1, 0.12 * v, 3000); setTimeout(() => this.noise(0.08, 0.1 * v, 3000), 120); break;
       case 'enderman': this.tone(90, 400, 0.6, 'sawtooth', 0.12 * v); break;

@@ -80,14 +80,14 @@ const UI = {
     }
     // 子彈
     const st = p.held(), G = st && GUNS[st.id];
-    if (G) {
+    if (G && !p.veh) {
       const res = g.creative ? '∞' : p.count(G.ammo);
       $('ammo').style.display = 'block';
       $('ammo').innerHTML = `<div class="big">${st.a}<span>/${G.mag}</span></div><div class="mode">${MODE_ZH[G.modes[st.m || 0]]}</div><div class="res">備用 ${IT[G.ammo].zh.replace(/（.*）/, '')} × ${res}</div>` + (g.gun.reload > 0 ? `<div class="rl"><i style="width:${(1 - g.gun.reload / g.gun.reloadMax) * 100}%"></i></div>` : '') + `<div class="dur">耐用 ${G.dur - (st.d || 0)}/${G.dur}</div>`;
     } else $('ammo').style.display = 'none';
     // 狙擊鏡
     $('scope').style.display = g.gun.ads && G && G.scope && g.view === 0 ? 'block' : 'none';
-    $('crosshair').style.display = (g.gun.ads && G && G.scope) || g.view !== 0 ? 'none' : '';
+    $('crosshair').style.display = (g.gun.ads && G && G.scope) || g.view !== 0 || p.veh ? 'none' : '';
     $('crosshair').classList.toggle('gun', !!G && !g.gun.ads);
     // 弓
     // Boss 血條
@@ -107,6 +107,7 @@ const UI = {
       $('debug').style.display = 'block';
       $('debug').textContent = this.debug ? `FPS ${this._fps || 0}　${DIM_ZH[g.world.dim]}　XYZ ${p.pos.x.toFixed(1)} / ${p.pos.y.toFixed(1)} / ${p.pos.z.toFixed(1)}　生物 ${g.mobs.size}　掉落物 ${g.items.size}　區塊 ${g.mesher.meshes.size}　第 ${Math.floor(g.time / DAY_LEN) + 1} 天` : `FPS ${this._fps || 0}`;
     } else $('debug').style.display = 'none';
+    this.updateGTAHud(g);
     // 聊天淡出
     const now = performance.now();
     document.querySelectorAll('#chatlog .msg').forEach(el => el.classList.toggle('old', !this.chatOpen && now - (+el.dataset.t) > 9000));
@@ -413,7 +414,7 @@ const UI = {
     const p = game.me;
     let h = '';
     const touchTools = TOUCH ? `<div class="ttools"><button data-tt="one" class="${this.oneMode ? 'on' : ''}">拿一個</button><button data-tt="quick" class="${this.quickMode ? 'on' : ''}">快速移動</button></div>` : '';
-    const title = { inv: '物品欄', craft: '工作台', chest: '箱子', furnace: '熔爐', smith: '鍛造台', creative: '創造模式物品' }[this.screen];
+    const title = this.screen === 'shop' ? SHOP_ZH[this.shopType] : { inv: '物品欄', craft: '工作台', chest: '箱子', furnace: '熔爐', smith: '鍛造台', creative: '創造模式物品' }[this.screen];
     h += `<div class="phead"><span>${title}</span>${touchTools}<button class="x" data-close="1">✕</button></div>`;
     if (this.screen === 'inv' || this.screen === 'craft') {
       const size = this.screen === 'craft' ? 3 : 2, g = this.craftGrid(), r = this.craftResult();
@@ -444,6 +445,8 @@ const UI = {
       h += `<div class="smith">${this.slotHTML('sm:0', tpl, 'tpl')}<span>+</span>${this.slotHTML('sm:1', base, 'base')}<span>+</span>${this.slotHTML('sm:2', add, 'add')}<div class="arrow">➜</div>${this.slotHTML('so', r ? newStack(r.out) : null, 'out')}</div>`;
       h += '<div class="hint">巴雷特鍛造模組 ＋ P-90 ＋ 鑽石 → Light-50 巴雷特<br>RPG-7 鍛造模組 ＋ MG-42 ＋ 鑽石 → RPG-7 火箭筒<br>（鍛造模組：打怪物或開箱子有機會拿到）</div>';
       h += this.invHTML();
+    } else if (this.screen === 'shop') {
+      h += this.shopHTML();
     } else if (this.screen === 'creative') {
       const tabs = [['all', '全部'], ['build', '建築'], ['deco', '裝飾'], ['tool', '工具'], ['combat', game.gunMode ? '戰鬥／槍械' : '戰鬥'], ['food', '食物'], ['mat', '材料']];
       h += '<div class="tabs">' + tabs.map(([k, n]) => `<button class="${this.creTab === k ? 'on' : ''}" data-cre="${k}">${n}</button>`).join('') + '</div><div class="grid g9 cre">';
@@ -497,3 +500,50 @@ function setupScreenInput() {
   });
   $('screen').addEventListener('contextmenu', e => e.preventDefault());
 }
+
+// ===================== GTA 介面 =====================
+const SHOP_ZH = { gun: '🔫 槍店', cars: '🚗 車行', clothes: '👕 服裝店', estate: '🏠 房屋仲介', mission: '⭐ 任務板', airport: '✈️ 機場服務', chop: '🔧 改裝廠' };
+Object.assign(UI, {
+  updateGTAHud(g) {
+    const on = g.gta && g.world.dim === 'gta';
+    $('gtahud').style.display = on ? 'block' : 'none';
+    if (!on) { $('vehhud').style.display = $('shophint').style.display = $('mission').style.display = 'none'; return; }
+    const p = g.me;
+    $('money').textContent = '$' + Math.floor(p.money || 0).toLocaleString();
+    const W = p.wanted || 0;
+    let st = '';
+    for (let i = 0; i < 5; i++) st += `<i class="${i < W ? 'on' : ''}${i < W && !p.seen && Math.floor(g.t * 3) % 2 ? ' blink' : ''}">★</i>`;
+    $('stars').innerHTML = st;
+    const v = g.vehicles && g.vehicles.get(p.veh);
+    if (v) {
+      $('vehhud').style.display = 'block';
+      const kmh = Math.round(Math.abs(v.spd) * 3.6 * (v.D.kind === 'plane' ? 1.6 : 1.2));
+      $('vehhud').innerHTML = `<b>${v.D.zh}</b>${v.owner === p.name ? ' <small>（你的）</small>' : ''}<div class="spd">${kmh}<small> km/h</small></div>` + (v.D.kind === 'plane' ? `<div class="sub">油門 ${Math.round((v.throttle || 0) * 100)}%　高度 ${Math.max(0, Math.round(v.pos.y - CITY_G))}</div>` : v.D.kind === 'heli' ? `<div class="sub">高度 ${Math.max(0, Math.round(v.pos.y - CITY_G))}</div>` : '') + `<div class="vhp"><i style="width:${clamp(v.hp / v.D.hp, 0, 1) * 100}%"></i></div>${v.hp <= 0 ? '<div class="fire">🔥 快下車！要爆炸了（F）</div>' : ''}`;
+    } else $('vehhud').style.display = 'none';
+    const s = g.nearShop();
+    let hint = '';
+    if (s) hint = s.type === 'chop' ? (v ? '按 E 把這台車賣掉' : '把偷來的車開進來，按 E 賣掉') : '按 E 打開 ' + SHOP_ZH[s.type];
+    else if (!v && g.nearVehicle(p)) { const nv = g.nearVehicle(p); hint = (TOUCH ? '按「上下車」' : '按 ' + keyLabel(keyOf('enter'))) + (nv.npc ? ' 搶車：' : ' 上車：') + nv.D.zh; }
+    $('shophint').style.display = hint ? 'block' : 'none'; $('shophint').textContent = hint;
+    const ms = g.mission;
+    $('mission').style.display = ms ? 'block' : 'none';
+    if (ms) $('mission').innerHTML = `<b>${ms.zh}</b>　${ms.text || ''}　<span>${Math.max(0, Math.ceil(ms.limit - ms.t))} 秒</span>`;
+  },
+  cashFx(n) {
+    const el = $('cashfx'); el.textContent = '+$' + n; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    SFX.play('pickup');
+  },
+  openShop(type) { this.shopType = type; this.openScreen('shop'); },
+  shopHTML() {
+    const g = game, p = g.me, t = this.shopType, money = p.money || 0;
+    let h = `<div class="shopmoney">你的錢：<b>$${Math.floor(money).toLocaleString()}</b></div><div class="shop">`;
+    const row = (icon, name, desc, price, act, owned) => `<div class="sitem${money >= price || g.creative ? '' : ' poor'}">${icon}<div class="sinfo"><b>${name}</b><span>${desc}</span></div><button class="mc sm ${owned ? '' : 'green'}" ${owned ? 'disabled' : `onclick="${act}"`}>${owned ? '已擁有' : price ? '$' + price.toLocaleString() : '開始'}</button></div>`;
+    if (t === 'gun') for (const [id, price] of GUN_SHOP) { const G = GUNS[id]; h += row(`<img src="${itemIconURL(id)}">`, IT[id].zh, G ? `傷害 ${G.dmg}・彈匣 ${G.mag}・${G.modes.map(m => MODE_ZH[m]).join('／')}` : '', price, `game.buyItem('${id}',${price})`); }
+    if (t === 'cars') for (const k of ['sedan', 'sports', 'truck', 'moto', 'heli', 'plane']) { const D = VEH[k]; h += row(`<span class="vicon">${{ sedan: '🚗', sports: '🏎️', truck: '🚚', moto: '🏍️', heli: '🚁', plane: '✈️' }[k]}</span>`, D.zh, `極速 ${Math.round(D.maxSpd * 3.6 * 1.2)} km/h・耐久 ${D.hp}${D.kind === 'plane' || D.kind === 'heli' ? '・送到機場' : ''}`, D.price, `game.buyVehicle('${k}')`); }
+    if (t === 'airport') { h += row('<span class="vicon">✈️</span>', '租飛機', '停在跑道上（不是你的，可以隨便開）', Math.round(VEH.plane.price / 40), "game.buyVehicle('plane',true)"); h += row('<span class="vicon">🚁</span>', '租直升機', '停在停機坪上', Math.round(VEH.heli.price / 40), "game.buyVehicle('heli',true)"); }
+    if (t === 'clothes') OUTFITS.forEach((v, i) => { const c = SHIRTS[(v >> 1) % SHIRTS.length]; h += row(`<span class="swatch" style="background:rgb(${c})"></span>`, OUTFIT_ZH[i], '換一套衣服', 150, `game.buyOutfit(${i})`, p.outfit === i); });
+    if (t === 'estate') for (const ho of g.worlds.gta.info.houses) h += row('<span class="vicon">🏡</span>', ho.name, '買了之後死掉會在這裡重生', ho.price, `game.buyHouse(${ho.id})`, p.house === ho.id);
+    if (t === 'mission') { if (g.mission) h += `<div class="sub">你正在做任務：${g.mission.zh}　<button class="mc sm red" onclick="game.endMission(false,'放棄');UI.render()">放棄</button></div>`; else for (const M of MISSIONS) h += row('<span class="vicon">⭐</span>', M.zh + '（$' + M.pay + '）', M.desc, 0, `game.startMission('${M.k}')`); }
+    return h + '</div>';
+  },
+});

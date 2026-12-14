@@ -9,6 +9,7 @@ const BLOCK_CAT = {
   coal_ore: 'build', iron_ore: 'build', gold_ore: 'build', redstone_ore: 'build', diamond_ore: 'build', obsidian: 'build', crafting_table: 'deco', furnace: 'deco', chest: 'deco',
   torch: 'deco', tnt: 'deco', cactus: 'deco', snowy_grass: 'build', snow: 'build', ice: 'build', stone_bricks: 'build', mossy_stone_bricks: 'build',
   end_portal_frame: 'deco', netherrack: 'build', nether_bricks: 'build', soul_sand: 'build', glowstone: 'build', nether_quartz_ore: 'build', end_stone: 'build',
+  asphalt: 'build', sidewalk: 'build', concrete: 'build', white_concrete: 'build', red_concrete: 'build', blue_concrete: 'build', bricks: 'build', roof: 'build', metal: 'build', lamp: 'deco',
   wool: 'build', iron_block: 'build', gold_block: 'build', diamond_block: 'build', steel_block: 'build', smithing_table: 'deco', bed: 'deco', tall_grass: 'deco', poppy: 'deco', dandelion: 'deco', dead_bush: 'deco', dragon_egg: 'deco',
 };
 for (const k in BLOCK_CAT) defI(k, BINFO[BL[k]].zh, { block: BL[k], cat: BLOCK_CAT[k], stack: k === 'bed' ? 1 : 64 });

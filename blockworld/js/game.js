@@ -100,7 +100,9 @@ class Game {
     this.mode = opts.mode || 'solo';
     this.isHost = this.mode !== 'client';
     this.meta = opts.meta;
-    this.gunMode = !!this.meta.gun;
+    this.gta = !!this.meta.gta;
+    this.home = this.gta ? 'gta' : 'ow';
+    this.gunMode = !!this.meta.gun || this.gta;
     this.creative = this.meta.mode === 'creative';
     this.hardcore = this.meta.mode === 'hardcore';
     this.diff = this.meta.diff || 'normal';
@@ -136,18 +138,19 @@ class Game {
     this.me = new Player(opts.localId || 'H', myName, true);
     this.players.set(this.me.id, this.me);
     if (this.isHost) {
-      const ow = this.getWorld('ow');
+      const ow = this.getWorld(this.home);
       let pd = this.pdata[myName];
       if (!pd && this.save.owner && this.pdata[this.save.owner] && this.mode === 'solo') { pd = this.pdata[this.save.owner]; delete this.pdata[this.save.owner]; }
       if (pd) this.me.load(pd);
       else this.placeAtSpawn(this.me);
-      if (!this.save.animalsSpawned) { for (const [type, x, y, z] of ow.info.animals || []) this.spawnMob(type, 'ow', x, y, z); }
+      if (!this.save.animalsSpawned) { for (const [type, x, y, z] of ow.info.animals || []) this.spawnMob(type, this.home, x, y, z); }
       if (this.creative) this.me.fly = this.me.fly || false;
     } else {
       this.applyInit(opts.init);
     }
     this.setDim(this.me.dim, true);
     if (this.isHost) this.ensureDragon();
+    if (this.gta) this.initGTA();
   }
 
   // ---------- 世界與維度 ----------
@@ -165,9 +168,9 @@ class Game {
     return w;
   }
   placeAtSpawn(p) {
-    const w = this.getWorld('ow');
-    const s = w.info.spawn;
-    p.dim = 'ow';
+    const w = this.getWorld(this.home);
+    const s = (this.gta && this.gtaSpawn) ? this.gtaSpawn(p) : w.info.spawn;
+    p.dim = this.home;
     let y = s[1];
     while (y < w.SY - 2 && (BINFO[w.get(s[0], y, s[2])].solid || BINFO[w.get(s[0], y + 1, s[2])].solid)) y++;
     p.pos.set(s[0], y, s[2]); p.vel.set(0, 0, 0);
@@ -189,7 +192,7 @@ class Game {
   }
   applyDimLook() {
     const d = this.world.dim;
-    this.clouds.visible = this.stars.visible = this.sun.visible = this.moon.visible = d === 'ow';
+    this.clouds.visible = this.stars.visible = this.sun.visible = this.moon.visible = d === 'ow' || d === 'gta';
     this.endSky.visible = d === 'end';
   }
   onBlockChange(w, x, y, z, id, old, light, hm) {
@@ -234,7 +237,7 @@ class Game {
     U.uGamma.value = lerp(1.25, 0.62, bright);
     let sky, fogN, fogF, amb = lerp(0.03, 0.12, bright), day = 1;
     const far = this.mesher.dist * CS;
-    if (d === 'ow') {
+    if (d === 'ow' || d === 'gta') {
       const di = this.dayInfo(); day = di.light;
       const dayC = new THREE.Color(0x8fc4ff), nightC = new THREE.Color(0x0a0d1a), dusk = new THREE.Color(0xf08a50);
       sky = nightC.clone().lerp(dayC, clamp((day - 0.14) / 0.86, 0, 1));
@@ -257,13 +260,13 @@ class Game {
     if (!this.scene.fog) this.scene.fog = new THREE.Fog(sky, fogN, fogF);
     this.scene.fog.color.copy(sky); this.scene.fog.near = fogN; this.scene.fog.far = fogF;
     // 給模型用的光
-    const lv = d === 'ow' ? Math.max(0.25, day) : d === 'nether' ? 0.6 : 0.75;
+    const lv = (d === 'ow' || d === 'gta') ? Math.max(0.25, day) : d === 'nether' ? 0.6 : 0.75;
     this.amb.intensity = 0.45 + lv * 0.45; this.sunL.intensity = lv * 0.5;
   }
   // 實體所在位置的亮度（讓晚上和洞穴裡的生物變暗）
   lightAt(pos) {
     const w = this.world;
-    let s = w.sky(pos.x, pos.y + 1, pos.z) * (w.dim === 'ow' ? this.mesher.uni.uDay.value : 0);
+    let s = w.sky(pos.x, pos.y + 1, pos.z) * ((w.dim === 'ow' || w.dim === 'gta') ? this.mesher.uni.uDay.value : 0);
     s = Math.max(s, this.mesher.uni.uAmb.value * 1.4);
     // 附近的火把
     const k = w.lights.get(w.ckey(clamp(pos.x | 0, 0, w.SX - 1), clamp(pos.y | 0, 0, w.SY - 1), clamp(pos.z | 0, 0, w.SZ - 1)));
@@ -491,9 +494,9 @@ class Game {
   trySleep(hit) {
     const p = this.me;
     p.spawn = { dim: this.world.dim, x: hit.x + 0.5, y: hit.y + 0.6, z: hit.z + 0.5 };
-    if (this.world.dim !== 'ow') { this.explode(this.world.dim, new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5), 4, p.id, true); UI.toast('在這個維度不能睡覺！床爆炸了'); p.spawn = null; return; }
+    if (this.world.dim !== this.home) { this.explode(this.world.dim, new THREE.Vector3(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5), 4, p.id, true); UI.toast('在這個維度不能睡覺！床爆炸了'); p.spawn = null; return; }
     if (!this.dayInfo().night) { UI.toast('重生點已設定。只有晚上才能睡覺'); return; }
-    for (const [, m] of this.mobs) if (m.dim === 'ow' && m.D.hostile && m.pos.distanceTo(p.pos) < 8) { UI.toast('附近有怪物，現在不能睡覺'); return; }
+    for (const [, m] of this.mobs) if (m.dim === this.home && m.D.hostile && m.D.ai !== 'cop' && m.pos.distanceTo(p.pos) < 8) { UI.toast('附近有怪物，現在不能睡覺'); return; }
     p.sleeping = 3;
     UI.toast('重生點已設定。晚安…');
     UI.sleepFade();
@@ -604,9 +607,13 @@ class Game {
     } else {
       const blk = this.world.raycast(o, d, G.range, id => BINFO[id].solid || id === BL.glass);
       const maxD = blk ? blk.dist : G.range;
-      const ent = this.rayEntity(o, d, maxD, p.id);
+      const ent0 = this.rayEntity(o, d, maxD, p.id);
+      const vh = this.gta ? this.rayVehicle(o, d, ent0 ? ent0.dist : maxD) : null;
+      const ent = vh ? null : ent0;
+      if (this.gta) this.onCrime('shoot');
       let end;
-      if (ent) {
+      if (vh) { end = o.clone().addScaledVector(d, vh.dist); this.req({ t: 'vdmg', id: vh.v.id, dmg: G.dmg }); this.particles.burst(end.x, end.y, end.z, [1, 0.85, 0.4], 4, 3, 0.2, 0); SFX.play('hitmark'); }
+      else if (ent) {
         end = o.clone().addScaledVector(d, ent.dist);
         let dmg = G.dmg;
         if (ent.head) dmg = G.head || G.dmg * 1.5;
@@ -655,8 +662,8 @@ class Game {
       if (p.sel !== g.reloadSlot || !G) g.reload = 0;
       else { g.reload -= dt; if (g.reload <= 0) this.finishReload(); }
     }
-    g.ads = !!(G && this.input.mouseR && g.reload <= 0 && p.alive && !UI.screen);
-    if (!G || !p.alive || UI.screen) { g.burst = 0; return; }
+    g.ads = !!(G && this.input.mouseR && g.reload <= 0 && p.alive && !UI.screen && !p.veh);
+    if (!G || !p.alive || UI.screen || p.veh) { g.burst = 0; return; }
     const mode = G.modes[st.m || 0];
     const down = this.input.mouseL;
     if (!down) { if (g.trigger === 'empty' || g.trigger) g.trigger = false; }
@@ -676,6 +683,7 @@ class Game {
   updatePlayer(dt) {
     const p = this.me, w = this.world;
     if (!p.alive) return;
+    if (p.veh) { this.updateDriving(dt); return; }
     const ui = !!UI.screen || UI.chatOpen;
     let fx = 0, fz = 0;
     if (!ui) {
@@ -820,7 +828,7 @@ class Game {
       p.spawn = null;
       if (!noReset) UI.toast('你的床不見了或被擋住了');
     }
-    if (this.world.dim !== 'ow') this.setDim('ow');
+    if (this.world.dim !== this.home) this.setDim(this.home);
     this.placeAtSpawn(p);
     return false;
   }
@@ -922,6 +930,7 @@ class Game {
       if (this.isHost) this.simulate(dt);
       else this.clientSim(dt);
       this.updateItemsLocal(dt);
+      if (this.gta) this.updateGTA(dt);
       this.netTick(dt);
     }
     this.particles.update(dt);
@@ -931,7 +940,7 @@ class Game {
   }
   updateInteraction(dt) {
     const p = this.me;
-    if (!p.alive || UI.screen || UI.chatOpen) { this.mine = null; this.crack.visible = false; this.hl.visible = false; return; }
+    if (!p.alive || UI.screen || UI.chatOpen || p.veh) { this.mine = null; this.crack.visible = false; this.hl.visible = false; return; }
     const hit = this.targetBlock();
     this.curHit = hit;
     if (hit) {
@@ -986,7 +995,8 @@ class Game {
     if (this.bowT > 0) fov *= 1 - Math.min(1, this.bowT) * 0.15;
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 14);
     cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-    if (this.view === 0) {
+    if (p.veh && this.vehicles && this.vehicles.get(p.veh)) this.chaseCam(cam, dt);
+    else if (this.view === 0) {
       cam.position.copy(eye); cam.position.y += sh;
       if (p.onGround && !p.fly) cam.position.y += Math.abs(Math.sin(this.bob * 1.0)) * 0.04;
       cam.rotation.set(p.pitch, p.yaw, 0);
@@ -1004,7 +1014,7 @@ class Game {
     renderer.autoClear = true;
     renderer.render(this.scene, cam);
     // 第一人稱手
-    if (this.view === 0 && p.alive && !p.spectator && !(this.gun.ads && G && G.scope)) {
+    if (this.view === 0 && p.alive && !p.spectator && !p.veh && !(this.gun.ads && G && G.scope)) {
       this.refreshViewmodel();
       this.vcam.aspect = cam.aspect; this.vcam.updateProjectionMatrix();
       this.animViewmodel(dt);

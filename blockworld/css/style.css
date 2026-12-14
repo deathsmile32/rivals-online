@@ -257,3 +257,35 @@ body.touch #chatlog{bottom:120px}
   #panel{padding:6px 8px}
   .cards{grid-template-columns:repeat(4,1fr)}.card{padding:6px}.card .ce{font-size:26px}
 }
+
+/* ---------- GTA ---------- */
+#gtahud{position:absolute;right:10px;top:10px;display:none;text-align:right}
+#minimap{width:170px;height:170px;border-radius:50%;border:3px solid #111;box-shadow:0 0 0 2px #666,0 4px 12px rgba(0,0,0,.5);display:block;margin-left:auto}
+#money{font-size:26px;font-weight:900;color:#7dff7d;text-shadow:2px 2px 0 #052,0 0 6px #000;font-family:"Pricedown","Impact",sans-serif;margin-top:4px}
+#stars{font-size:24px;letter-spacing:1px}
+#stars i{font-style:normal;color:rgba(255,255,255,.18);text-shadow:1px 1px 0 #000}
+#stars i.on{color:#fff;text-shadow:0 0 6px #fff,1px 1px 0 #000}
+#stars i.blink{color:#555}
+#vehhud{position:absolute;right:14px;bottom:24px;background:rgba(0,0,0,.45);padding:6px 12px;display:none;text-align:right;min-width:150px;border-right:3px solid #7dff7d}
+#vehhud .spd{font-size:34px;font-weight:900;font-family:monospace}
+#vehhud .spd small,#vehhud small{font-size:13px;color:#ccc}
+#vehhud .sub{font-size:12px;color:#ccc}
+#vehhud .vhp{height:6px;background:#400;margin-top:4px}
+#vehhud .vhp i{display:block;height:100%;background:#7dff7d}
+#vehhud .fire{color:#ff8040;font-weight:700;font-size:13px}
+#shophint{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;font-weight:700;display:none;border:1px solid #ffd84a}
+#mission{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;display:none;max-width:70vw;text-align:center}
+#mission b{color:#ffd84a}#mission span{color:#ff9}
+#cashfx{position:absolute;right:20px;top:230px;font-size:24px;font-weight:900;color:#7dff7d;opacity:0;text-shadow:2px 2px 0 #052}
+#cashfx.show{animation:cash 1.4s}
+@keyframes cash{0%{opacity:1;transform:translateY(10px)}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+.shopmoney{margin-bottom:6px}.shopmoney b{color:#1a7a1a}
+.shop{display:flex;flex-direction:column;gap:4px;max-height:62vh;overflow:auto;min-width:min(520px,90vw)}
+.sitem{display:flex;align-items:center;gap:10px;background:#b4b4b4;padding:4px 8px;border:2px solid #888}
+.sitem img,.sitem .vicon,.sitem .swatch{width:36px;height:36px;font-size:28px;text-align:center;flex:none}
+.sitem .swatch{border:2px solid #333}
+.sitem .sinfo{flex:1;display:flex;flex-direction:column}
+.sitem .sinfo span{font-size:12px;color:#444}
+.sitem.poor{opacity:.6}
+body.touch #gtahud{top:88px;left:8px;right:auto;text-align:left}body.touch #minimap{width:104px;height:104px;margin-left:0}body.touch #money{font-size:18px}body.touch #stars{font-size:16px}
+body.touch #vehhud{bottom:auto;top:44px;right:auto;left:126px;min-width:120px;padding:3px 8px}body.touch #vehhud .spd{font-size:22px}

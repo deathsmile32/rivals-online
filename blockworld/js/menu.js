@@ -5,7 +5,7 @@ const Saves = {
   write(l) { lsSet('bwd_worlds', l); },
   create(o) {
     const id = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
-    const meta = { id, name: o.name || '新的世界', mode: o.mode || 'survival', diff: o.diff || 'normal', gun: !!o.gun, seed: o.seed != null && o.seed !== '' ? strSeed(o.seed) : Math.floor(Math.random() * 2e9), created: Date.now(), played: Date.now(), cheats: o.mode === 'creative' };
+    const meta = { id, name: o.name || '新的世界', mode: o.mode || 'survival', diff: o.diff || 'normal', gun: !!o.gun, gta: !!o.gta, seed: o.seed != null && o.seed !== '' ? strSeed(o.seed) : Math.floor(Math.random() * 2e9), created: Date.now(), played: Date.now(), cheats: o.mode === 'creative' };
     const l = this.list(); l.unshift(meta); this.write(l);
     return meta;
   },
@@ -40,14 +40,14 @@ const Menu = {
     if (!game) this.show('mStatus');
   },
   // ---------- 世界清單 ----------
-  openPlay(gun) { this.gunFilter = !!gun; $('playTitle').textContent = gun ? '🔫 槍戰模式' : '選擇世界'; $('playSub').textContent = gun ? '跟生存一樣，但是沒有劍和弓，只能用鋼做的槍（鐵錠放進熔爐 → 鋼錠）' : '單人玩，或開房間讓朋友加入（最多 8 人）'; this.show('mPlay'); },
+  openPlay(kind) { if (kind === true) kind = 'gun'; this.kind = kind || ''; this.gunFilter = this.kind; $('playTitle').textContent = { gun: '🔫 槍戰模式', gta: '🚗 GTA 模式' }[this.kind] || '選擇世界'; $('playSub').textContent = { gun: '跟生存一樣，但是沒有劍和弓，只能用鋼做的槍（鐵錠放進熔爐 → 鋼錠）', gta: '方塊城市：搶車、開飛機、賺錢、躲警察（F 上下車，E 打開商店）' }[this.kind] || '單人玩，或開房間讓朋友加入（最多 8 人）'; this.show('mPlay'); },
   renderWorlds() {
-    const l = Saves.list().filter(w => !!w.gun === this.gunFilter);
+    const l = Saves.list().filter(w => (w.gta ? 'gta' : w.gun ? 'gun' : '') === (this.kind || ''));
     let h = '';
     if (!l.length) h = '<div class="empty">還沒有世界，按下面的「建立新世界」</div>';
     for (const w of l) {
       const d = new Date(w.played);
-      h += `<div class="world"><div class="wicon">${w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️'}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
+      h += `<div class="world"><div class="wicon">${w.gta ? '🚗' : w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️'}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
         <div class="wbtn"><button class="mc green" onclick="Menu.playWorld('${w.id}')">開始</button><button class="mc blue" onclick="Menu.hostWorld('${w.id}')">開房間</button><button class="mc red sm" onclick="Menu.delWorld('${w.id}')">🗑</button></div></div>`;
     }
     $('worldList').innerHTML = h;
@@ -60,7 +60,7 @@ const Menu = {
     await Saves.deleteWorld(id); this.renderWorlds();
   },
   openCreate() {
-    $('newName').value = this.gunFilter ? '槍戰世界' : '新的世界'; $('newSeed').value = '';
+    $('newName').value = { gun: '槍戰世界', gta: '方塊城市' }[this.kind] || '新的世界'; $('newSeed').value = '';
     this.newMode = 'survival'; this.newDiff = 'normal';
     this.renderCreate();
     this.show('mCreate');
@@ -69,10 +69,11 @@ const Menu = {
     document.querySelectorAll('[data-nm]').forEach(b => b.classList.toggle('on', b.dataset.nm === this.newMode));
     document.querySelectorAll('[data-nd]').forEach(b => b.classList.toggle('on', b.dataset.nd === this.newDiff));
     $('modeHint').textContent = { survival: '會餓、會受傷，要收集資源才能做東西', creative: '可以飛、方塊無限，不會受傷', hardcore: '跟生存一樣，但是死掉時如果沒有床，世界就會被刪除' }[this.newMode];
-    $('createTitle').textContent = this.gunFilter ? '建立槍戰世界' : '建立新世界';
+    $('createTitle').textContent = { gun: '建立槍戰世界', gta: '建立 GTA 城市' }[this.kind] || '建立新世界';
+    document.querySelector('[data-nm=hardcore]').style.display = this.kind === 'gta' ? 'none' : '';
   },
   createWorld(host) {
-    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.gunFilter, seed: $('newSeed').value.trim() });
+    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.kind === 'gun', gta: this.kind === 'gta', seed: $('newSeed').value.trim() });
     if (host) this.hostWorld(meta.id); else this.playWorld(meta.id);
   },
   async loadSave(id) { const s = await Store.get('w_' + id); return s || {}; },
@@ -100,7 +101,7 @@ const Menu = {
     switch (k) {
       case 'gun': this.openPlay(true); break;
       case 'bedwars': location.href = '../bedwars/'; break;
-      case 'gta': UI.toast('GTA 模式會在第二版加入！'); break;
+      case 'gta': this.openPlay('gta'); break;
       case 'ytpvp': UI.toast('YouTuber PvP 生存：等你的專案做好就匯入'); break;
       default: UI.toast('這個模式會在之後的版本加入'); break;
     }

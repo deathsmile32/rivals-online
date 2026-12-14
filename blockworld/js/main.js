@@ -46,6 +46,7 @@ function startGame(opts) {
     const mode = game.gunMode ? '槍戰模式' : MODE_NAME[game.meta.mode] + '模式';
     UI.toast(game.meta.name + '・' + mode);
     if (!game.save.animalsSpawned && game.isHost) {
+      if (game.gta) game.chatMsg(null, '歡迎來到方塊城市！' + (TOUCH ? '「上下車」按鈕開車' : 'F 上下車') + '，站在商店門口的地上按 E。地圖上的 ⭐ 是任務板', '#80ffd0'); else
       game.chatMsg(null, game.gunMode ? '槍戰模式：鐵錠放進熔爐會變成鋼錠，用鋼做槍！按 E 打開物品欄看配方書' : '提示：按 E 打開物品欄，右邊的配方書點一下就能合成', '#80ffd0');
       game.saveWorld();
     }
@@ -89,6 +90,7 @@ addEventListener('contextmenu', e => { if (game) e.preventDefault(); });
 addEventListener('mousemove', e => {
   if (!game || document.pointerLockElement !== canvas) return;
   const p = game.me, z = game.gun.ads ? (game.camera.fov / SET.fov) : 1;
+  if (p.veh) { p.camOff = (p.camOff || 0) - e.movementX * sens(); p.camPitch = clamp((p.camPitch == null ? 0.25 : p.camPitch) + e.movementY * sens(), -0.3, 1.2); game._camDrag = true; clearTimeout(game._cdT); game._cdT = setTimeout(() => { if (game) game._camDrag = false; }, 1200); return; }
   p.yaw -= e.movementX * sens() * z;
   p.pitch = clamp(p.pitch - e.movementY * sens() * z, -1.55, 1.55);
 });
@@ -120,7 +122,8 @@ addEventListener('keydown', e => {
   if (!$('death').classList.contains('hidden') || !$('pause').classList.contains('hidden')) return;
   game.input.keys[code] = true;
   if (code.startsWith('Digit')) { const n = +code.slice(5); if (n >= 1 && n <= 9) game.me.sel = n - 1; }
-  if (code === keyOf('inv') && game.me.alive) UI.openScreen('inv');
+  if (code === keyOf('enter') && game.gta) game.tryEnterExit();
+  else if (code === keyOf('inv') && game.me.alive) { if (!(game.gta && game.gtaE())) UI.openScreen('inv'); }
   else if (code === keyOf('chat') || code === 'Slash') { e.preventDefault(); UI.openChat(); if (code === 'Slash') setTimeout(() => $('chatin').value = '/', 10); }
   else if (code === keyOf('reload')) game.startReload();
   else if (code === keyOf('firemode')) game.switchFireMode();
@@ -224,7 +227,8 @@ function setupTouch() {
       const p = game.me, z = game.gun.ads ? (game.camera.fov / SET.fov) : 1, s = sens() * 2.6 * z;
       const dx = e.clientX - touchState.lookX, dy = e.clientY - touchState.lookY;
       touchState.lookMoved += Math.abs(dx) + Math.abs(dy);
-      p.yaw -= dx * s; p.pitch = clamp(p.pitch - dy * s, -1.55, 1.55);
+      if (p.veh) { p.camOff = (p.camOff || 0) - dx * s; p.camPitch = clamp((p.camPitch == null ? 0.25 : p.camPitch) + dy * s, -0.3, 1.2); }
+      else { p.yaw -= dx * s; p.pitch = clamp(p.pitch - dy * s, -1.55, 1.55); }
       touchState.lookX = e.clientX; touchState.lookY = e.clientY;
     }
   });
@@ -248,7 +252,8 @@ function setupTouch() {
   hold('tJump', () => { game.touchJump = true; }, () => { game.touchJump = false; });
   const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (game) fn(); });
   tap('tSneak', () => { game.touchSneak = !game.touchSneak; $('tSneak').classList.toggle('on', game.touchSneak); });
-  tap('tInv', () => { if (game.me.alive) UI.openScreen('inv'); });
+  tap('tInv', () => { if (game.me.alive && !(game.gta && game.gtaE())) UI.openScreen('inv'); });
+  tap('tEnter', () => { if (game.gta) game.tryEnterExit(); else UI.toast('這個模式沒有車'); });
   tap('tReload', () => game.startReload());
   tap('tMode', () => game.switchFireMode());
   tap('tDrop', () => dropHeld(false));

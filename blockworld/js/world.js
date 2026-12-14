@@ -67,7 +67,7 @@ class World {
   }
   solid(x, y, z) { return BINFO[this.get(x, y, z)].solid; }
   sky(x, y, z) {
-    if (this.dim !== 'ow' && this.dim !== 'menu') return this.dim === 'end' ? 0.6 : 0;
+    if (this.dim !== 'ow' && this.dim !== 'menu' && this.dim !== 'gta') return this.dim === 'end' ? 0.6 : 0;
     x = clamp(Math.floor(x), 0, this.SX - 1); z = clamp(Math.floor(z), 0, this.SZ - 1);
     const h = this.hm[z * this.SX + x];
     return y >= h ? 1 : Math.max(0, 1 - (h - y) * 0.22);
@@ -446,6 +446,7 @@ function generateWorld(dim, seed, gunMode) {
   if (dim === 'ow') genOverworld(w, gunMode);
   else if (dim === 'nether') genNether(w, gunMode);
   else if (dim === 'end') genEnd(w);
+  else if (dim === 'gta') genGTA(w);
   else genMenuWorld(w);
   w.finishGen();
   return w;
@@ -556,7 +557,7 @@ class Mesher {
   fillLight(cx, cy, cz) {
     const w = this.world, sky = this.sky, blk = this.blk;
     const ox = cx * CS - 1, oy = cy * CS - 1, oz = cz * CS - 1;
-    const dimSky = w.dim === 'ow' || w.dim === 'menu';
+    const dimSky = w.dim === 'ow' || w.dim === 'menu' || w.dim === 'gta';
     for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) {
       const wx = clamp(ox + x, 0, w.SX - 1), wz = clamp(oz + z, 0, w.SZ - 1);
       const h = w.hm[wz * w.SX + wx];

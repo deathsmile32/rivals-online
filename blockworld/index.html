@@ -34,6 +34,11 @@
     </div>
     <div id="hotbar"></div>
   </div>
+  <div id="gtahud"><canvas id="minimap" width="170" height="170"></canvas><div id="money"></div><div id="stars"></div></div>
+  <div id="vehhud"></div>
+  <div id="shophint"></div>
+  <div id="mission"></div>
+  <div id="cashfx"></div>
   <div id="loading"><div>正在載入區塊…</div></div>
 </div>
 <div id="toast"></div>
@@ -43,7 +48,7 @@
 <div id="touch" class="hidden">
   <div id="joyBase"><div id="joyKnob"></div></div>
   <div id="ttop">
-    <button id="tInv">物品欄</button><button id="tReload">換彈</button><button id="tMode">模式</button><button id="tDrop">丟</button><button id="tView">視角</button><button id="tChat">聊天</button><button id="tPause">❚❚</button>
+    <button id="tEnter">上下車</button><button id="tInv">物品欄</button><button id="tReload">換彈</button><button id="tMode">模式</button><button id="tDrop">丟</button><button id="tView">視角</button><button id="tChat">聊天</button><button id="tPause">❚❚</button>
   </div>
   <button id="tAtk" class="tb">⛏<span>挖／打／射</span></button>
   <button id="tUse" class="tb">▣<span>放／用／瞄</span></button>
@@ -88,7 +93,7 @@
     <button class="mc big" onclick="Menu.show('mOptions')">Option</button>
     <button class="corner left" onclick="Menu.show('mFriends')" title="好友"><img id="friendIcon"><span>好友</span><i id="friendBadge"></i></button>
     <button class="corner right" onclick="Menu.show('mOther')" title="其他模式"><span class="og">🎮</span><span>Other Game</span></button>
-    <div class="ver">第一版：生存／創造／極限＋槍戰模式</div>
+    <div class="ver">第二版：＋GTA 模式</div>
   </section>
 
   <section id="mPlay" class="mscreen hidden">
@@ -123,7 +128,7 @@
     <h2>加入朋友的房間</h2>
     <div class="sub">輸入朋友給你的房號（房主要先在遊戲裡開好房間）</div>
     <input id="joinCode" class="code" maxlength="8" placeholder="房號" style="text-transform:uppercase">
-    <div class="row"><button class="mc green" onclick="Menu.joinRoom()">加入</button><button class="mc" onclick="Menu.openPlay(Menu.gunFilter)">返回</button></div>
+    <div class="row"><button class="mc green" onclick="Menu.joinRoom()">加入</button><button class="mc" onclick="Menu.openPlay(Menu.kind)">返回</button></div>
     <div class="sub">也可以登入帳號，從「好友」頁面直接加入</div>
   </section>
 
@@ -158,7 +163,7 @@
     <h2>Other Game</h2>
     <div class="cards">
       <div class="card ok" onclick="Menu.otherGame('gun')"><div class="ce">🔫</div><b>槍戰模式</b><span>生存＋8 把槍，用鋼做</span></div>
-      <div class="card soon" onclick="Menu.otherGame('gta')"><div class="ce">🚗</div><b>GTA 模式</b><span>第二版</span></div>
+      <div class="card ok" onclick="Menu.otherGame('gta')"><div class="ce">🚗</div><b>GTA 模式</b><span>方塊城市、車、飛機、警察</span></div>
       <div class="card soon" onclick="Menu.otherGame('life')"><div class="ce">🏡</div><b>生活模擬</b><span>第三版</span></div>
       <div class="card soon" onclick="Menu.otherGame('horror')"><div class="ce">👻</div><b>恐怖模式</b><span>第三版</span></div>
       <div class="card soon" onclick="Menu.otherGame('verity')"><div class="ce">👁️</div><b>Verity 模式</b><span>第三版</span></div>
@@ -182,10 +187,13 @@
 <script src="js/blocks.js"></script>
 <script src="js/items.js"></script>
 <script src="js/world.js"></script>
+<script src="js/gta_world.js"></script>
 <script src="js/models.js"></script>
 <script src="js/entities.js"></script>
 <script src="js/game.js"></script>
 <script src="js/game2.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/gta.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/net.js"></script>
 <script src="js/cloud.js"></script>
