@@ -1,9 +1,10 @@
 'use strict';
 // ===================== 世界資料 =====================
 const CS = 16;
-const DIM_SIZE = { ow: [192, 96, 192], nether: [128, 64, 128], end: [128, 64, 128], menu: [80, 64, 80] };
+const SKY_DIMS = ['ow', 'gta', 'menu', 'ob'];
+const DIM_SIZE = { ob: [128, 64, 128], ow: [192, 96, 192], nether: [128, 64, 128], end: [128, 64, 128], menu: [80, 64, 80] };
 const SEA = 32;
-const DIM_ZH = { ow: '主世界', nether: '地獄', end: '終界' };
+const DIM_ZH = { ow: '主世界', nether: '地獄', end: '終界', ob: 'OneBlock' };
 
 class World {
   constructor(dim, seed) {
@@ -67,7 +68,7 @@ class World {
   }
   solid(x, y, z) { return BINFO[this.get(x, y, z)].solid; }
   sky(x, y, z) {
-    if (this.dim !== 'ow' && this.dim !== 'menu' && this.dim !== 'gta') return this.dim === 'end' ? 0.6 : 0;
+    if (!SKY_DIMS.includes(this.dim)) return this.dim === 'end' ? 0.6 : 0;
     x = clamp(Math.floor(x), 0, this.SX - 1); z = clamp(Math.floor(z), 0, this.SZ - 1);
     const h = this.hm[z * this.SX + x];
     return y >= h ? 1 : Math.max(0, 1 - (h - y) * 0.22);
@@ -441,12 +442,14 @@ function genMenuWorld(w) {
   for (let i = 0; i < 300; i++) { const x = Math.floor(rng() * w.SX), z = Math.floor(rng() * w.SZ); let y = w.SY - 1; while (y > 0 && w.gget(x, y, z) === 0) y--; if (w.gget(x, y, z) === BL.grass) w.g(x, y + 1, z, rng() < 0.85 ? BL.tall_grass : BL.poppy); }
 }
 
+function genOneBlock(w) { w.g(64, 40, 64, BL.grass); w.info.spawn = [64.5, 41, 64.5]; w.info.ob = [64, 40, 64]; w.info.animals = []; }
 function generateWorld(dim, seed, gunMode) {
   const w = new World(dim, seed);
   if (dim === 'ow') genOverworld(w, gunMode);
   else if (dim === 'nether') genNether(w, gunMode);
   else if (dim === 'end') genEnd(w);
   else if (dim === 'gta') genGTA(w);
+  else if (dim === 'ob') genOneBlock(w);
   else genMenuWorld(w);
   w.finishGen();
   return w;
@@ -557,7 +560,7 @@ class Mesher {
   fillLight(cx, cy, cz) {
     const w = this.world, sky = this.sky, blk = this.blk;
     const ox = cx * CS - 1, oy = cy * CS - 1, oz = cz * CS - 1;
-    const dimSky = w.dim === 'ow' || w.dim === 'menu' || w.dim === 'gta';
+    const dimSky = SKY_DIMS.includes(w.dim);
     for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) {
       const wx = clamp(ox + x, 0, w.SX - 1), wz = clamp(oz + z, 0, w.SZ - 1);
       const h = w.hm[wz * w.SX + wx];

@@ -39,6 +39,8 @@
   <div id="shophint"></div>
   <div id="mission"></div>
   <div id="cashfx"></div>
+  <div id="modeinfo"></div>
+  <div id="scare"></div>
   <div id="loading"><div>正在載入區塊…</div></div>
 </div>
 <div id="toast"></div>
@@ -81,6 +83,7 @@
   <button class="mc red" onclick="Pause.quit()">儲存並回到主選單</button>
 </div></div>
 <div id="pauseOpt" class="hidden"></div>
+<div id="fakedc" class="hidden"><div>連線中斷</div><small>Internal Exception: java.io.IOException</small></div>
 <div id="loadingGen" class="hidden"><div class="spin"></div><div>正在產生世界…</div></div>
 
 <!-- 主選單 -->
@@ -93,7 +96,7 @@
     <button class="mc big" onclick="Menu.show('mOptions')">Option</button>
     <button class="corner left" onclick="Menu.show('mFriends')" title="好友"><img id="friendIcon"><span>好友</span><i id="friendBadge"></i></button>
     <button class="corner right" onclick="Menu.show('mOther')" title="其他模式"><span class="og">🎮</span><span>Other Game</span></button>
-    <div class="ver">第二版：＋GTA 模式</div>
+    <div class="ver">第三版：＋生活模擬、恐怖、AI 夥伴、OneBlock</div>
   </section>
 
   <section id="mPlay" class="mscreen hidden">
@@ -142,6 +145,7 @@
       <label>顯示距離 <b id="lDist"></b><input type="range" id="oDist" min="2" max="10"></label>
       <label>畫質 <select id="oQuality"><option value="auto">自動</option><option value="low">低（電腦比較舊選這個）</option><option value="mid">中</option><option value="high">高</option></select></label>
       <label class="chk"><input type="checkbox" id="oFps"> 顯示 FPS</label>
+      <label>AI 夥伴伺服器網址（可以不填，填了 ECHO 會用 Gemini 回答）<input id="oAi" placeholder="https://xxx.workers.dev" style="background:#000;color:#fff;border:2px solid #888;padding:5px"></label>
     </div>
     <div class="row"><button class="mc" onclick="Menu.show('mKeys');$('menu').classList.toggle('ingame', !!game)">快捷鍵設定</button><button class="mc green" onclick="Pause.backFromOptions()">完成</button></div>
   </section>
@@ -164,12 +168,12 @@
     <div class="cards">
       <div class="card ok" onclick="Menu.otherGame('gun')"><div class="ce">🔫</div><b>槍戰模式</b><span>生存＋8 把槍，用鋼做</span></div>
       <div class="card ok" onclick="Menu.otherGame('gta')"><div class="ce">🚗</div><b>GTA 模式</b><span>方塊城市、車、飛機、警察</span></div>
-      <div class="card soon" onclick="Menu.otherGame('life')"><div class="ce">🏡</div><b>生活模擬</b><span>第三版</span></div>
-      <div class="card soon" onclick="Menu.otherGame('horror')"><div class="ce">👻</div><b>恐怖模式</b><span>第三版</span></div>
-      <div class="card soon" onclick="Menu.otherGame('verity')"><div class="ce">👁️</div><b>Verity 模式</b><span>第三版</span></div>
+      <div class="card ok" onclick="Menu.otherGame('life')"><div class="ce">🏡</div><b>生活模擬</b><span>長大、工作、買房子</span></div>
+      <div class="card ok" onclick="Menu.otherGame('horror')"><div class="ce">👻</div><b>恐怖模式</b><span>霧裡有東西在看你</span></div>
+      <div class="card ok" onclick="Menu.otherGame('ai')"><div class="ce">🤖</div><b>AI 夥伴模式</b><span>Verity 風格的恐怖 AI</span></div>
       <div class="card soon" onclick="Menu.otherGame('ytpvp')"><div class="ce">⚔️</div><b>YouTuber PvP 生存</b><span>製作中</span></div>
       <div class="card ok" onclick="Menu.otherGame('bedwars')"><div class="ce">🛏️</div><b>床戰</b><span>開啟床戰網頁版</span></div>
-      <div class="card soon" onclick="Menu.otherGame('oneblock')"><div class="ce">🟫</div><b>OneBlock</b><span>第三版</span></div>
+      <div class="card ok" onclick="Menu.otherGame('oneblock')"><div class="ce">🟫</div><b>OneBlock</b><span>站在一個方塊上生存</span></div>
     </div>
     <div class="row"><button class="mc" onclick="Menu.show('mTitle')">返回</button></div>
   </section>
@@ -194,6 +198,7 @@
 <script src="js/game2.js"></script>
 <script src="js/vehicles.js"></script>
 <script src="js/gta.js"></script>
+<script src="js/modes3.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/net.js"></script>
 <script src="js/cloud.js"></script>

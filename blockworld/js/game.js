@@ -102,6 +102,9 @@ class Game {
     this.meta = opts.meta;
     this.gta = !!this.meta.gta;
     this.home = this.gta ? 'gta' : 'ow';
+    this.kind = this.meta.kind || '';
+    this.life = this.kind === 'life';
+    if (this.kind === 'oneblock') this.home = 'ob';
     this.gunMode = !!this.meta.gun || this.gta;
     this.creative = this.meta.mode === 'creative';
     this.hardcore = this.meta.mode === 'hardcore';
@@ -151,6 +154,7 @@ class Game {
     this.setDim(this.me.dim, true);
     if (this.isHost) this.ensureDragon();
     if (this.gta) this.initGTA();
+    if (this.kind) this.initMode3();
   }
 
   // ---------- 世界與維度 ----------
@@ -192,7 +196,7 @@ class Game {
   }
   applyDimLook() {
     const d = this.world.dim;
-    this.clouds.visible = this.stars.visible = this.sun.visible = this.moon.visible = d === 'ow' || d === 'gta';
+    this.clouds.visible = this.stars.visible = this.sun.visible = this.moon.visible = SKY_DIMS.includes(d);
     this.endSky.visible = d === 'end';
   }
   onBlockChange(w, x, y, z, id, old, light, hm) {
@@ -237,7 +241,7 @@ class Game {
     U.uGamma.value = lerp(1.25, 0.62, bright);
     let sky, fogN, fogF, amb = lerp(0.03, 0.12, bright), day = 1;
     const far = this.mesher.dist * CS;
-    if (d === 'ow' || d === 'gta') {
+    if (SKY_DIMS.includes(d)) {
       const di = this.dayInfo(); day = di.light;
       const dayC = new THREE.Color(0x8fc4ff), nightC = new THREE.Color(0x0a0d1a), dusk = new THREE.Color(0xf08a50);
       sky = nightC.clone().lerp(dayC, clamp((day - 0.14) / 0.86, 0, 1));
@@ -260,13 +264,13 @@ class Game {
     if (!this.scene.fog) this.scene.fog = new THREE.Fog(sky, fogN, fogF);
     this.scene.fog.color.copy(sky); this.scene.fog.near = fogN; this.scene.fog.far = fogF;
     // 給模型用的光
-    const lv = (d === 'ow' || d === 'gta') ? Math.max(0.25, day) : d === 'nether' ? 0.6 : 0.75;
+    const lv = SKY_DIMS.includes(d) ? Math.max(0.25, day) : d === 'nether' ? 0.6 : 0.75;
     this.amb.intensity = 0.45 + lv * 0.45; this.sunL.intensity = lv * 0.5;
   }
   // 實體所在位置的亮度（讓晚上和洞穴裡的生物變暗）
   lightAt(pos) {
     const w = this.world;
-    let s = w.sky(pos.x, pos.y + 1, pos.z) * ((w.dim === 'ow' || w.dim === 'gta') ? this.mesher.uni.uDay.value : 0);
+    let s = w.sky(pos.x, pos.y + 1, pos.z) * (SKY_DIMS.includes(w.dim) ? this.mesher.uni.uDay.value : 0);
     s = Math.max(s, this.mesher.uni.uAmb.value * 1.4);
     // 附近的火把
     const k = w.lights.get(w.ckey(clamp(pos.x | 0, 0, w.SX - 1), clamp(pos.y | 0, 0, w.SY - 1), clamp(pos.z | 0, 0, w.SZ - 1)));
@@ -779,7 +783,7 @@ class Game {
     const p = this.me;
     if (p.inEndPortal && this.world.dim === 'ow') { this.travel('end'); return; }
     if (p.inEndPortal && this.world.dim === 'end') { this.travel('ow'); return; }
-    if (p.inPortal) { p.portalT += dt; UI.portalFx = Math.min(1, p.portalT / 3); if (p.portalT > (this.creative ? 0.3 : 3)) { p.portalT = -3; this.travel(this.world.dim === 'nether' ? 'ow' : 'nether'); } }
+    if (p.inPortal) { p.portalT += dt; UI.portalFx = Math.min(1, p.portalT / 3); if (p.portalT > (this.creative ? 0.3 : 3)) { p.portalT = -3; this.travel(this.world.dim === 'nether' ? this.home : 'nether'); } }
     else { if (p.portalT > 0) p.portalT = 0; if (p.portalT < 0) p.portalT = Math.min(0, p.portalT + dt); UI.portalFx = 0; }
   }
   // 到另一個維度
@@ -931,6 +935,7 @@ class Game {
       else this.clientSim(dt);
       this.updateItemsLocal(dt);
       if (this.gta) this.updateGTA(dt);
+      if (this.kind) this.updateMode3(dt);
       this.netTick(dt);
     }
     this.particles.update(dt);

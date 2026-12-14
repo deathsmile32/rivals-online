@@ -46,6 +46,7 @@ function startGame(opts) {
     const mode = game.gunMode ? '槍戰模式' : MODE_NAME[game.meta.mode] + '模式';
     UI.toast(game.meta.name + '・' + mode);
     if (!game.save.animalsSpawned && game.isHost) {
+      if (game.kind === 'life') game.chatMsg(null, '你出生了！慢慢長大吧。去 💼 找工作賺錢、🏠 買房子，記得照顧精力、衛生和心情', '#80ffd0'); else if (game.kind === 'horror') game.chatMsg(null, '……你不是一個人。', '#aa4444'); else if (game.kind === 'oneblock') game.chatMsg(null, '挖掉腳下的方塊，會變出新的。小心不要掉下去！', '#80ffd0'); else if (game.kind === 'ai') game.chatMsg(null, '按 T 可以跟 ECHO 說話', '#70e8ff'); else
       if (game.gta) game.chatMsg(null, '歡迎來到方塊城市！' + (TOUCH ? '「上下車」按鈕開車' : 'F 上下車') + '，站在商店門口的地上按 E。地圖上的 ⭐ 是任務板', '#80ffd0'); else
       game.chatMsg(null, game.gunMode ? '槍戰模式：鐵錠放進熔爐會變成鋼錠，用鋼做槍！按 E 打開物品欄看配方書' : '提示：按 E 打開物品欄，右邊的配方書點一下就能合成', '#80ffd0');
       game.saveWorld();
@@ -280,6 +281,7 @@ document.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => { Menu.new
 document.querySelectorAll('[data-nd]').forEach(b => b.onclick = () => { Menu.newDiff = b.dataset.nd; Menu.renderCreate(); });
 for (const [id, k, f] of [['oSens', 'sens', v => +v], ['oVol', 'vol', v => +v], ['oBright', 'bright', v => +v], ['oFov', 'fov', v => +v], ['oDist', 'dist', v => +v]]) $(id).oninput = e => Menu.setOpt(k, f(e.target.value));
 $('oFps').onchange = e => Menu.setOpt('fps', e.target.checked);
+$('oAi').onchange = e => Menu.setOpt('aiUrl', e.target.value.trim());
 $('oQuality').onchange = e => Menu.setOpt('quality', e.target.value);
 $('pname').value = lsGet('bwd_name', '');
 $('friendIcon').src = steveHead(Cloud.name || 'Steve');

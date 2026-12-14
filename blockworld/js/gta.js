@@ -586,8 +586,8 @@ Object.assign(Game.prototype, {
     if (ms.k === 'deliver') {
       goal = ms.target;
       if (v && v.mission && near(goal, 7)) { this.req({ t: 'vsell', id: v.id }); this.exitVehicle(true); this.endMission(true); return; }
-      if (!v || !v.mission) { const truck = [...this.vehicles.values()].find(x => x.mission === p.name); if (truck) { goal = truck.pos; color = 0x40a0ff; ms.text = '坐上藍色光柱的貨車'; } else if (ms.t > 3) { this.endMission(false, '貨車不見了'); return; } }
-      else ms.text = '把貨送到黃色光柱';
+      if (!v || !v.mission) { const truck = [...this.vehicles.values()].find(x => x.mission === p.name); if (truck) { goal = truck.pos; color = 0x40a0ff; ms.text = ms.pizza ? '騎上藍色光柱的機車' : '坐上藍色光柱的貨車'; } else if (ms.t > 3) { this.endMission(false, '貨車不見了'); return; } }
+      else ms.text = ms.pizza ? '把披薩送到黃色光柱（還有 ' + (ms.stops.length + 1) + ' 份）' : '把貨送到黃色光柱';
     } else if (ms.k === 'taxi') {
       if (ms.stage === 0) { goal = ms.pick; color = 0x40ff60; if (v && near(goal, 6) && Math.abs(v.spd) < 2) { ms.stage = 1; UI.toast('客人上車了！'); SFX.play('door'); } else if (!v) ms.text = '先找一台車，再去綠色光柱載客人'; else ms.text = '開到綠色光柱停下來'; }
       else { goal = ms.target; ms.text = '把客人送到黃色光柱'; if (!v) { this.endMission(false, '客人下車了'); return; } if (near(goal, 7) && Math.abs(v.spd) < 3) { this.endMission(true); return; } }
