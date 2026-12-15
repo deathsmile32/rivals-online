@@ -1,6 +1,6 @@
 'use strict';
 // ===================== 第三版：OneBlock、恐怖模式、AI 夥伴、生活模擬 =====================
-const KIND_ZH = { oneblock: 'OneBlock', horror: '恐怖模式', ai: 'AI 夥伴模式', life: '生活模擬' };
+const KIND_ZH = { island: '方塊島 PVP', oneblock: 'OneBlock', horror: '恐怖模式', ai: 'AI 夥伴模式', life: '生活模擬' };
 
 // ---------- OneBlock ----------
 const OB_PHASES = [

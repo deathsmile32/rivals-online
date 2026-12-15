@@ -41,14 +41,14 @@ const Menu = {
     if (!game) this.show('mStatus');
   },
   // ---------- 世界清單 ----------
-  openPlay(kind) { if (kind === true) kind = 'gun'; this.kind = kind || ''; this.gunFilter = this.kind; $('playTitle').textContent = { gun: '🔫 槍戰模式', gta: '🚗 GTA 模式', life: '🏡 生活模擬', horror: '👻 恐怖模式', ai: '🤖 AI 夥伴模式', oneblock: '🟫 OneBlock' }[this.kind] || '選擇世界'; $('playSub').textContent = { gun: '跟生存一樣，但是沒有劍和弓，只能用鋼做的槍（鐵錠放進熔爐 → 鋼錠）', gta: '方塊城市：搶車、開飛機、賺錢、躲警察（F 上下車，E 打開商店）', life: '在方塊城市從嬰兒慢慢長大：找工作、賺錢、買房子，照顧精力、衛生和心情', horror: '一般的生存世界……但是霧裡好像有什麼東西。越晚越可怕', ai: '一個會幫你的 AI 夥伴 ECHO 跟著你。第 4 天之後，它開始不太對勁', oneblock: '整個世界只有腳下一個方塊，挖掉它會變出新的方塊' }[this.kind] || '單人玩，或開房間讓朋友加入（最多 8 人）'; this.show('mPlay'); },
+  openPlay(kind) { if (kind === true) kind = 'gun'; this.kind = kind || ''; this.gunFilter = this.kind; $('playTitle').textContent = { gun: '🔫 槍戰模式', gta: '🚗 GTA 模式', life: '🏡 生活模擬', horror: '👻 恐怖模式', ai: '🤖 AI 夥伴模式', oneblock: '🟫 OneBlock', island: '⚔️ 方塊島 PVP 冠軍賽' }[this.kind] || '選擇世界'; $('playSub').textContent = { gun: '跟生存一樣，但是沒有劍和弓，只能用鋼做的槍（鐵錠放進熔爐 → 鋼錠）', gta: '方塊城市：搶車、開飛機、賺錢、躲警察（F 上下車，E 打開商店）', life: '在方塊城市從嬰兒慢慢長大：找工作、賺錢、買房子，照顧精力、衛生和心情', horror: '一般的生存世界……但是霧裡好像有什麼東西。越晚越可怕', ai: '一個會幫你的 AI 夥伴 ECHO 跟著你。第 4 天之後，它開始不太對勁', oneblock: '整個世界只有腳下一個方塊，挖掉它會變出新的方塊', island: '在方塊島上打 8 場單挑、2 場團隊戰，最後打倒虛空王。可以開房間和朋友一起挑戰（最多 8 人）！' }[this.kind] || '單人玩，或開房間讓朋友加入（最多 8 人）'; this.show('mPlay'); },
   renderWorlds() {
     const l = Saves.list().filter(w => Saves.kindOf(w) === (this.kind || ''));
     let h = '';
     if (!l.length) h = '<div class="empty">還沒有世界，按下面的「建立新世界」</div>';
     for (const w of l) {
       const d = new Date(w.played);
-      h += `<div class="world"><div class="wicon">${{ life: '🏡', horror: '👻', ai: '🤖', oneblock: '🟫' }[w.kind] || (w.gta ? '🚗' : w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️')}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${w.inf ? '♾️ 無限・' : ''}${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
+      h += `<div class="world"><div class="wicon">${{ life: '🏡', horror: '👻', ai: '🤖', oneblock: '🟫', island: '⚔️' }[w.kind] || (w.gta ? '🚗' : w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️')}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${w.inf ? '♾️ 無限・' : ''}${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
         <div class="wbtn"><button class="mc green" onclick="Menu.playWorld('${w.id}')">開始</button><button class="mc blue" onclick="Menu.hostWorld('${w.id}')">開房間</button><button class="mc red sm" onclick="Menu.delWorld('${w.id}')">🗑</button></div></div>`;
     }
     $('worldList').innerHTML = h;
@@ -61,7 +61,7 @@ const Menu = {
     await Saves.deleteWorld(id); this.renderWorlds();
   },
   openCreate() {
-    $('newName').value = { gun: '槍戰世界', gta: '方塊城市', life: '我的人生', horror: '迷霧世界', ai: 'ECHO 的世界', oneblock: 'OneBlock' }[this.kind] || '新的世界'; $('newSeed').value = '';
+    $('newName').value = { gun: '槍戰世界', gta: '方塊城市', life: '我的人生', horror: '迷霧世界', ai: 'ECHO 的世界', oneblock: 'OneBlock', island: '方塊島' }[this.kind] || '新的世界'; $('newSeed').value = '';
     this.newMode = 'survival'; this.newDiff = 'normal'; this.newSize = 'inf';
     this.renderCreate();
     this.show('mCreate');
@@ -70,13 +70,13 @@ const Menu = {
     document.querySelectorAll('[data-nm]').forEach(b => b.classList.toggle('on', b.dataset.nm === this.newMode));
     document.querySelectorAll('[data-nd]').forEach(b => b.classList.toggle('on', b.dataset.nd === this.newDiff));
     document.querySelectorAll('[data-ns]').forEach(b => b.classList.toggle('on', b.dataset.ns === this.newSize));
-    $('sizeRow').style.display = ['gta', 'life', 'oneblock'].includes(this.kind) ? 'none' : '';
+    $('sizeRow').style.display = ['gta', 'life', 'oneblock', 'island'].includes(this.kind) ? 'none' : '';
     $('modeHint').textContent = { survival: '會餓、會受傷，要收集資源才能做東西', creative: '可以飛、方塊無限，不會受傷', hardcore: '跟生存一樣，但是死掉時如果沒有床，世界就會被刪除' }[this.newMode];
     $('createTitle').textContent = ({ gun: '建立槍戰世界', gta: '建立 GTA 城市' }[this.kind] || (KIND_ZH[this.kind] ? '建立' + KIND_ZH[this.kind] + '世界' : '')) || '建立新世界';
-    document.querySelector('[data-nm=hardcore]').style.display = this.kind === 'gta' || this.kind === 'life' ? 'none' : '';
+    document.querySelector('[data-nm=hardcore]').style.display = this.kind === 'gta' || this.kind === 'life' || this.kind === 'island' ? 'none' : '';
   },
   createWorld(host) {
-    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.kind === 'gun', gta: this.kind === 'gta', kind: ['life', 'horror', 'ai', 'oneblock'].includes(this.kind) ? this.kind : '', seed: $('newSeed').value.trim(), inf: this.newSize === 'inf' && !['gta', 'life', 'oneblock'].includes(this.kind) });
+    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.kind === 'gun', gta: this.kind === 'gta', kind: ['life', 'horror', 'ai', 'oneblock', 'island'].includes(this.kind) ? this.kind : '', seed: $('newSeed').value.trim(), inf: this.newSize === 'inf' && !['gta', 'life', 'oneblock', 'island'].includes(this.kind) });
     if (host) this.hostWorld(meta.id); else this.playWorld(meta.id);
   },
   async loadSave(id) { const s = await Store.get('w_' + id); return s || {}; },
@@ -106,7 +106,7 @@ const Menu = {
       case 'bedwars': location.href = '../bedwars/'; break;
       case 'gta': this.openPlay('gta'); break;
       case 'life': case 'horror': case 'ai': case 'oneblock': this.openPlay(k); break;
-      case 'ytpvp': location.href = '../island-pvp/'; break;
+      case 'ytpvp': this.openPlay('island'); break;
       default: UI.toast('這個模式會在之後的版本加入'); break;
     }
   },

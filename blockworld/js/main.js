@@ -46,7 +46,7 @@ function startGame(opts) {
     const mode = game.gunMode ? '槍戰模式' : MODE_NAME[game.meta.mode] + '模式';
     UI.toast(game.meta.name + '・' + mode);
     if (!game.save.animalsSpawned && game.isHost) {
-      if (game.kind === 'life') game.chatMsg(null, '你出生了！慢慢長大吧。去 💼 找工作賺錢、🏠 買房子，記得照顧精力、衛生和心情', '#80ffd0'); else if (game.kind === 'horror') game.chatMsg(null, '……你不是一個人。', '#aa4444'); else if (game.kind === 'oneblock') game.chatMsg(null, '挖掉腳下的方塊，會變出新的。小心不要掉下去！', '#80ffd0'); else if (game.kind === 'ai') game.chatMsg(null, '按 T 可以跟 ECHO 說話', '#70e8ff'); else
+      if (game.kind === 'life') game.chatMsg(null, '你出生了！慢慢長大吧。去 💼 找工作賺錢、🏠 買房子，記得照顧精力、衛生和心情', '#80ffd0'); else if (game.kind === 'horror') game.chatMsg(null, '……你不是一個人。', '#aa4444'); else if (game.kind === 'island') game.chatMsg(null, '歡迎來到方塊島！先到藍色的「單挑擂台」，站上去按 E 開始挑戰。右鍵舉盾', '#ffd54a'); else if (game.kind === 'oneblock') game.chatMsg(null, '挖掉腳下的方塊，會變出新的。小心不要掉下去！', '#80ffd0'); else if (game.kind === 'ai') game.chatMsg(null, '按 T 可以跟 ECHO 說話', '#70e8ff'); else
       if (game.gta) game.chatMsg(null, '歡迎來到方塊城市！' + (TOUCH ? '「上下車」按鈕開車' : 'F 上下車') + '，站在商店門口的地上按 E。地圖上的 ⭐ 是任務板', '#80ffd0'); else
       game.chatMsg(null, game.gunMode ? '槍戰模式：鐵錠放進熔爐會變成鋼錠，用鋼做槍！按 E 打開物品欄看配方書' : '提示：按 E 打開物品欄，右邊的配方書點一下就能合成', '#80ffd0');
       game.saveWorld();
@@ -124,7 +124,7 @@ addEventListener('keydown', e => {
   game.input.keys[code] = true;
   if (code.startsWith('Digit')) { const n = +code.slice(5); if (n >= 1 && n <= 9) game.me.sel = n - 1; }
   if (code === keyOf('enter') && game.gta) game.tryEnterExit();
-  else if (code === keyOf('inv') && game.me.alive) { if (!(game.gta && game.gtaE())) UI.openScreen('inv'); }
+  else if (code === keyOf('inv') && game.me.alive) { if (!(game.islE && game.islE()) && !(game.gta && game.gtaE())) UI.openScreen('inv'); }
   else if (code === keyOf('chat') || code === 'Slash') { e.preventDefault(); UI.openChat(); if (code === 'Slash') setTimeout(() => $('chatin').value = '/', 10); }
   else if (code === keyOf('reload')) game.startReload();
   else if (code === keyOf('firemode')) game.switchFireMode();
@@ -253,7 +253,7 @@ function setupTouch() {
   hold('tJump', () => { game.touchJump = true; }, () => { game.touchJump = false; });
   const tap = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (game) fn(); });
   tap('tSneak', () => { game.touchSneak = !game.touchSneak; $('tSneak').classList.toggle('on', game.touchSneak); });
-  tap('tInv', () => { if (game.me.alive && !(game.gta && game.gtaE())) UI.openScreen('inv'); });
+  tap('tInv', () => { if (game.me.alive && !(game.islE && game.islE()) && !(game.gta && game.gtaE())) UI.openScreen('inv'); });
   tap('tEnter', () => { if (game.gta) game.tryEnterExit(); else UI.toast('這個模式沒有車'); });
   tap('tReload', () => game.startReload());
   tap('tMode', () => game.switchFireMode());

@@ -1,7 +1,7 @@
 'use strict';
 // ===================== 世界資料 =====================
 const CS = 16;
-const SKY_DIMS = ['ow', 'gta', 'menu', 'ob'];
+const SKY_DIMS = ['ow', 'gta', 'menu', 'ob', 'isl'];
 const DIM_SIZE = { ob: [128, 64, 128], ow: [192, 96, 192], nether: [128, 64, 128], end: [128, 64, 128], menu: [80, 64, 80] };
 const SEA = 32;
 const DIM_ZH = { ow: '主世界', nether: '地獄', end: '終界', ob: 'OneBlock' };
@@ -489,6 +489,7 @@ function generateWorld(dim, seed, gunMode, inf) {
   else if (dim === 'end') genEnd(w);
   else if (dim === 'gta') genGTA(w);
   else if (dim === 'ob') genOneBlock(w);
+  else if (dim === 'isl') genIsland(w);
   else genMenuWorld(w);
   w.finishGen();
   return w;

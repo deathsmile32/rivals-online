@@ -44,7 +44,7 @@ Object.assign(Game.prototype, {
     const day = Math.floor(this.time / DAY_LEN) + 1, f2 = (this.time % DAY_LEN) / DAY_LEN;
     const hh = Math.floor((f2 * 24 + 6) % 24), mm = Math.floor((f2 * 24 * 60) % 60);
     const cx = this.world.info.center || 0;
-    const t = `📍 ${Math.floor(p.pos.x - cx)}, ${Math.floor(p.pos.y)}, ${Math.floor(p.pos.z - cx)}　🧭 ${dir}　📅 第 ${day} 天 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` + (this.info.rules && Object.values(this.info.rules).some(Boolean) ? '　⚙️作弊中' : '');
+    const t = `📍 ${Math.floor(p.pos.x - cx)}, ${Math.floor(p.pos.y)}, ${Math.floor(p.pos.z - cx)}　🧭 ${dir}　📅 第 ${day} 天 ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` + (this.kind !== 'island' && this.info.rules && Object.values(this.info.rules).some(Boolean) ? '　⚙️作弊中' : '');
     if (el._t !== t) { el._t = t; el.textContent = t; }
     el.style.display = 'block';
   },

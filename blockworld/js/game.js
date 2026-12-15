@@ -105,6 +105,7 @@ class Game {
     this.kind = this.meta.kind || '';
     this.life = this.kind === 'life';
     if (this.kind === 'oneblock') this.home = 'ob';
+    if (this.kind === 'island') this.home = 'isl';
     this.gunMode = !!this.meta.gun || this.gta;
     this.creative = this.meta.mode === 'creative';
     this.hardcore = this.meta.mode === 'hardcore';
