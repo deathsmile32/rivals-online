@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>方塊島 PVP 冠軍賽</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { overflow:hidden; background:#000; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif; color:#fff; user-select:none; }
+  canvas { display:block; }
+  .panel { position:fixed; background:rgba(0,0,0,.55); border:2px solid rgba(255,255,255,.25); border-radius:8px; padding:8px 12px; }
+  #hud-hp { left:16px; bottom:16px; width:280px; }
+  .bar { height:18px; background:#400; border:2px solid #000; margin-top:4px; position:relative; }
+  .bar > div { height:100%; background:linear-gradient(#ff5b5b,#c41e1e); transition:width .15s; }
+  #stamina > div { background:linear-gradient(#7fe0ff,#1e88c4); }
+  #hud-prog { right:16px; top:16px; width:230px; font-size:14px; line-height:1.6; }
+  #hud-prog h3 { font-size:15px; margin-bottom:4px; color:#ffd54a; }
+  .done { color:#7dff8a; } .lock { color:#888; } .cur { color:#ffd54a; font-weight:bold; }
+  #hud-cam { left:16px; top:16px; font-size:14px; }
+  #prompt { left:50%; bottom:110px; transform:translateX(-50%); font-size:20px; display:none; background:rgba(0,0,0,.7); }
+  #msg { position:fixed; left:50%; top:22%; transform:translateX(-50%); font-size:40px; font-weight:bold; text-shadow:3px 3px 0 #000; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; }
+  #msg small { display:block; font-size:20px; margin-top:6px; }
+  #enemyBars { position:fixed; left:50%; top:16px; transform:translateX(-50%); width:420px; }
+  .ebar { background:rgba(0,0,0,.55); border-radius:6px; padding:3px 8px; margin-bottom:4px; font-size:13px; }
+  .ebar .bar { height:10px; margin-top:2px; }
+  .ebar .bar > div { background:linear-gradient(#ffb347,#e0661b); }
+  #crosshair { position:fixed; left:50%; top:50%; width:14px; height:14px; margin:-7px 0 0 -7px; pointer-events:none; display:none; }
+  #crosshair:before,#crosshair:after { content:""; position:absolute; background:#fff; }
+  #crosshair:before { left:6px; top:0; width:2px; height:14px; } #crosshair:after { top:6px; left:0; height:2px; width:14px; }
+  #overlay { position:fixed; inset:0; background:rgba(10,20,40,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; z-index:10; }
+  #overlay h1 { font-size:52px; color:#ffd54a; text-shadow:4px 4px 0 #6b3b00; margin-bottom:6px; }
+  #overlay h2 { font-size:20px; color:#9fd3ff; margin-bottom:22px; font-weight:normal; }
+  #overlay table { margin:0 auto 22px; font-size:16px; border-collapse:collapse; }
+  #overlay td { padding:4px 14px; text-align:left; }
+  #overlay td:first-child { color:#ffd54a; font-weight:bold; text-align:right; }
+  #startBtn { font-size:24px; padding:12px 40px; background:#ffd54a; color:#3a2200; border:none; border-radius:8px; cursor:pointer; font-weight:bold; font-family:inherit; box-shadow:0 5px 0 #b08000; }
+  #startBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #b08000; }
+  #ovLinks { margin-top:16px; display:flex; gap:18px; font-size:15px; }
+  #ovLinks a, #ovLinks button { color:#9fd3ff; background:none; border:none; font:inherit; cursor:pointer; text-decoration:underline; }
+  #minimap { position:fixed; right:16px; bottom:16px; width:170px; height:170px; border:2px solid rgba(255,255,255,.4); border-radius:50%; background:rgba(0,0,0,.4); }
+  body { touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; }
+  #touch { display:none; position:fixed; inset:0; pointer-events:none; z-index:5; }
+  body.touch #touch { display:block; }
+  #joy { position:absolute; left:28px; bottom:28px; width:140px; height:140px; border-radius:50%; background:rgba(255,255,255,.15); border:2px solid rgba(255,255,255,.4); pointer-events:auto; }
+  #knob { position:absolute; left:45px; top:45px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.6); }
+  .tb { position:absolute; width:66px; height:66px; border-radius:50%; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.55); color:#fff; font-size:16px; font-weight:bold; display:flex; align-items:center; justify-content:center; pointer-events:auto; font-family:inherit; }
+  .tb.on { background:rgba(255,213,74,.7); color:#3a2200; }
+  #bAtk { right:28px; bottom:40px; width:88px; height:88px; font-size:20px; background:rgba(200,40,40,.55); }
+  #bJump { right:130px; bottom:24px; }
+  #bShield { right:124px; bottom:104px; }
+  #bRun { right:40px; bottom:142px; }
+  #bE { right:110px; top:calc(50% - 80px); }
+  #bV { right:28px; top:calc(50% - 80px); font-size:14px; }
+  body.touch #hud-hp { top:56px; bottom:auto; width:200px; font-size:12px; padding:5px 8px; }
+  body.touch .bar { height:12px; }
+  body.touch #minimap { top:auto; bottom:auto; right:auto; left:16px; top:150px; width:100px; height:100px; }
+  body.touch #hud-prog { font-size:12px; width:170px; padding:5px 8px; right:110px; }
+  body.touch #hud-cam { font-size:12px; padding:5px 8px; }
+  body.touch #enemyBars { width:min(320px,40vw); }
+  body.touch #prompt { bottom:auto; top:38%; font-size:16px; }
+  body.touch #msg { font-size:28px; }
+  body.touch #overlay table { font-size:13px; }
+  body.touch #overlay h1 { font-size:34px; }
+  body.touch #overlay h2 { font-size:15px; margin-bottom:10px; }
+  #rotate { display:none; }
+  @media (orientation:portrait) { body.touch #rotate { display:flex; position:fixed; inset:0; z-index:20; background:#0a1428; align-items:center; justify-content:center; font-size:22px; text-align:center; padding:30px; } }
+  #flash { position:fixed; inset:0; background:rgba(255,0,0,.35); opacity:0; pointer-events:none; transition:opacity .25s; }
+</style>
+</head>
+<body>
+<div id="overlay">
+  <h1>方塊島 PVP 冠軍賽</h1>
+  <h2>扮演赤狐騎士「洛克」，在島上挑戰所有對手，最後打倒虛空王！</h2>
+  <table>
+    <tr><td>W A S D</td><td>移動</td></tr>
+    <tr><td>滑鼠</td><td>轉動視角</td></tr>
+    <tr><td>左鍵</td><td>揮劍攻擊（連按可連擊）</td></tr>
+    <tr><td>右鍵</td><td>舉盾格擋（減傷 75%）</td></tr>
+    <tr><td>空白鍵</td><td>跳躍</td></tr>
+    <tr><td>Shift</td><td>衝刺（消耗體力）</td></tr>
+    <tr><td>E</td><td>在擂台上開始挑戰</td></tr>
+    <tr><td>V</td><td>切換視角：第三人稱 → 第一人稱 → 第二人稱</td></tr>
+    <tr><td>Esc</td><td>暫停 / 放開滑鼠</td></tr>
+    <tr><td>手機</td><td>左邊搖桿移動，右半邊螢幕滑動轉視角，按鈕在右下角</td></tr>
+  </table>
+  <button id="startBtn">開始遊戲</button>
+  <div id="ovLinks"><a href="../blockworld/">← 回方塊世界</a><a href="../games/">所有遊戲</a><button id="resetBtn">重新開始進度</button></div>
+</div>
+
+<div id="hud-cam" class="panel">視角：第三人稱（V 切換）</div>
+<div id="hud-hp" class="panel">
+  <div>❤ 生命</div><div class="bar" id="hp"><div></div></div>
+  <div style="margin-top:6px">⚡ 體力</div><div class="bar" id="stamina"><div></div></div>
+</div>
+<div id="hud-prog" class="panel"></div>
+<div id="enemyBars"></div>
+<div id="prompt" class="panel"></div>
+<div id="msg"></div>
+<div id="crosshair"></div>
+<canvas id="minimap" width="170" height="170"></canvas>
+<div id="flash"></div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <button class="tb" id="bAtk">攻擊</button>
+  <button class="tb" id="bJump">跳</button>
+  <button class="tb" id="bShield">盾</button>
+  <button class="tb" id="bRun">衝刺</button>
+  <button class="tb" id="bE">E</button>
+  <button class="tb" id="bV">視角</button>
+</div>
+<div id="rotate">📱↻<br>請把手機轉成橫向來玩</div>
+
+<script src="../blockworld/js/three.min.js"></script>
+<script>
+// ======================= 基本設定 =======================
+// 跟方塊世界共用 three.js，設定成跟舊版一樣的顏色和光線
+if (THREE.ColorManagement) THREE.ColorManagement.enabled = false;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+if ('useLegacyLights' in renderer) renderer.useLegacyLights = true;
+if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 60, 170);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x557744, 0.65));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+sun.position.set(40, 80, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera; sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.far = 200;
+scene.add(sun); scene.add(sun.target);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ======================= 地形 =======================
+const ISLAND_R = 95;
+const ARENAS = {
+  single: { x: -45, z: -30, r: 14, name: '單挑擂台', color: 0x4fc3f7 },
+  team:   { x:  45, z: -30, r: 16, name: '團隊擂台', color: 0xffb74d },
+  boss:   { x:   0, z: -70, r: 18, name: '虛空神殿', color: 0xb388ff },
+};
+const SPAWN = { x: 0, z: 30 };
+
+function rawHeight(x, z) {
+  const d = Math.hypot(x, z);
+  let h = Math.sin(x * 0.06) * 2.2 + Math.cos(z * 0.05) * 2.0 + Math.sin((x + z) * 0.11) * 0.9;
+  h += 2;
+  const edge = Math.max(0, (d - (ISLAND_R - 25)) / 25);
+  h -= edge * edge * 10;
+  return h;
+}
+function terrainHeight(x, z) {
+  let h = rawHeight(x, z);
+  // 擂台區域整平
+  for (const k in ARENAS) {
+    const a = ARENAS[k];
+    const d = Math.hypot(x - a.x, z - a.z);
+    if (d < a.r + 6) {
+      const t = Math.min(1, Math.max(0, (d - a.r) / 6));
+      const flat = rawHeight(a.x, a.z) + 0.3;
+      h = flat * (1 - t) + h * t;
+    }
+  }
+  return h;
+}
+
+(function buildTerrain() {
+  const size = 240, seg = 120;
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = [];
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = terrainHeight(x, z);
+    pos.setY(i, h);
+    if (h < -0.6) c.set(0xe8d8a0);          // 沙灘
+    else if (h > 4.2) c.set(0x6fa84a);
+    else c.set(0x7cc152);
+    c.offsetHSL(0, 0, (Math.random() - 0.5) * 0.04);
+    colors.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600),
+    new THREE.MeshLambertMaterial({ color: 0x2f8fd8, transparent: true, opacity: 0.8 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = -1.6;
+  scene.add(water);
+})();
+
+// 方塊樹
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5230 });
+const leafMat = new THREE.MeshLambertMaterial({ color: 0x3d8b37 });
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const obstacles = []; // {x,z,r}
+function nearArena(x, z, pad) {
+  for (const k in ARENAS) { const a = ARENAS[k]; if (Math.hypot(x - a.x, z - a.z) < a.r + pad) return true; }
+  return Math.hypot(x - SPAWN.x, z - SPAWN.z) < 10;
+}
+for (let i = 0; i < 90; i++) {
+  const ang = Math.random() * Math.PI * 2, rr = Math.random() * 70;
+  const x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+  if (nearArena(x, z, 6)) continue;
+  const h = terrainHeight(x, z);
+  if (h < 0) continue;
+  const tree = new THREE.Group();
+  const th = 3 + Math.random() * 2;
+  const trunk = new THREE.Mesh(boxGeo, trunkMat); trunk.scale.set(1, th, 1); trunk.position.y = th / 2;
+  const leaf = new THREE.Mesh(boxGeo, leafMat); leaf.scale.set(3.4, 2.6, 3.4); leaf.position.y = th + 0.8;
+  const leaf2 = new THREE.Mesh(boxGeo, leafMat); leaf2.scale.set(2, 1.4, 2); leaf2.position.y = th + 2.6;
+  [trunk, leaf, leaf2].forEach(m => { m.castShadow = true; m.receiveShadow = true; tree.add(m); });
+  tree.position.set(x, h - 0.2, z);
+  scene.add(tree);
+  obstacles.push({ x, z, r: 0.9 });
+}
+// 石頭
+const rockMat = new THREE.MeshLambertMaterial({ color: 0x8a8a8a });
+for (let i = 0; i < 30; i++) {
+  const ang = Math.random() * Math.PI * 2, rr = Math.random() * 75;
+  const x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+  if (nearArena(x, z, 4)) continue;
+  const s = 1 + Math.random() * 1.6;
+  const rock = new THREE.Mesh(boxGeo, rockMat);
+  rock.scale.set(s, s * 0.8, s); rock.rotation.y = Math.random() * 3;
+  rock.position.set(x, terrainHeight(x, z) + s * 0.3, z);
+  rock.castShadow = true; scene.add(rock);
+  obstacles.push({ x, z, r: s * 0.6 });
+}
+
+// 擂台
+function makeLabel(text, color = '#ffffff', scale = 1) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const g = cv.getContext('2d');
+  g.font = 'bold 56px "Microsoft JhengHei","PingFang TC",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText(text, 256, 64);
+  g.fillStyle = color; g.fillText(text, 256, 64);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
+  sp.scale.set(4 * scale, 1 * scale, 1);
+  return sp;
+}
+for (const k in ARENAS) {
+  const a = ARENAS[k];
+  const y = terrainHeight(a.x, a.z);
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(a.r, a.r + 0.6, 0.6, 32),
+    new THREE.MeshLambertMaterial({ color: k === 'boss' ? 0x2c2440 : 0xb9a37a }));
+  floor.position.set(a.x, y - 0.15, a.z); floor.receiveShadow = true; scene.add(floor);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(a.r - 0.6, a.r, 48),
+    new THREE.MeshBasicMaterial({ color: a.color, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(a.x, y + 0.2, a.z); scene.add(ring);
+  const pillars = k === 'boss' ? 10 : 8;
+  for (let i = 0; i < pillars; i++) {
+    const ang = i / pillars * Math.PI * 2;
+    const px = a.x + Math.cos(ang) * (a.r + 1.2), pz = a.z + Math.sin(ang) * (a.r + 1.2);
+    const ph = k === 'boss' ? 7 : 4;
+    const p = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: k === 'boss' ? 0x1a1426 : 0xdddddd }));
+    p.scale.set(1.2, ph, 1.2); p.position.set(px, y + ph / 2, pz); p.castShadow = true; scene.add(p);
+    const top = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: a.color }));
+    top.scale.set(0.8, 0.8, 0.8); top.position.set(px, y + ph + 0.5, pz); scene.add(top);
+    obstacles.push({ x: px, z: pz, r: 0.9 });
+  }
+  const label = makeLabel(a.name, '#' + a.color.toString(16).padStart(6, '0'), 2);
+  label.position.set(a.x, y + 10, a.z); scene.add(label);
+  a.y = y;
+}
+// 出生點旗子
+(function () {
+  const y = terrainHeight(SPAWN.x, SPAWN.z);
+  const pole = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
+  pole.scale.set(0.3, 6, 0.3); pole.position.set(SPAWN.x + 4, y + 3, SPAWN.z); scene.add(pole);
+  const flag = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xe8552b }));
+  flag.scale.set(2.4, 1.4, 0.1); flag.position.set(SPAWN.x + 5.3, y + 5.2, SPAWN.z); scene.add(flag);
+})();
+
+// ======================= 角色模型 =======================
+function makeCharacter(opt) {
+  const g = new THREE.Group();
+  const M = c => new THREE.MeshLambertMaterial({ color: c });
+  const part = (w, h, d, c, x, y, z, parent = g) => {
+    const m = new THREE.Mesh(boxGeo, M(c)); m.scale.set(w, h, d); m.position.set(x, y, z);
+    m.castShadow = true; parent.add(m); return m;
+  };
+  const s = opt.size || 1;
+  // 腿（用 pivot 讓它能擺動）
+  const mkLimb = (x, y, c, h) => {
+    const piv = new THREE.Group(); piv.position.set(x, y, 0); g.add(piv);
+    part(0.45, h, 0.45, c, 0, -h / 2, 0, piv); return piv;
+  };
+  const legL = mkLimb(-0.25, 0.9, opt.legs, 0.9);
+  const legR = mkLimb(0.25, 0.9, opt.legs, 0.9);
+  part(1.0, 1.0, 0.55, opt.body, 0, 1.4, 0);
+  const armL = mkLimb(-0.72, 1.85, opt.skin, 0.9);
+  const armR = mkLimb(0.72, 1.85, opt.skin, 0.9);
+  const head = new THREE.Group(); head.position.set(0, 2.3, 0); g.add(head);
+  part(0.85, 0.85, 0.85, opt.head, 0, 0.42, 0, head);
+  // 眼睛（面向 +z）
+  part(0.16, 0.12, 0.05, opt.eye || 0x111111, -0.2, 0.5, 0.43, head);
+  part(0.16, 0.12, 0.05, opt.eye || 0x111111, 0.2, 0.5, 0.43, head);
+  if (opt.ears) { part(0.22, 0.3, 0.15, opt.head, -0.3, 0.95, 0, head); part(0.22, 0.3, 0.15, opt.head, 0.3, 0.95, 0, head); }
+  if (opt.snout) part(0.4, 0.25, 0.25, opt.snout, 0, 0.28, 0.5, head);
+  if (opt.helmet) part(0.95, 0.3, 0.95, opt.helmet, 0, 0.9, 0, head);
+  if (opt.horns) { part(0.15, 0.5, 0.15, opt.horns, -0.35, 1.05, 0, head); part(0.15, 0.5, 0.15, opt.horns, 0.35, 1.05, 0, head); }
+  if (opt.cape) part(0.9, 1.4, 0.08, opt.cape, 0, 1.3, -0.32);
+  // 武器
+  let weapon = null;
+  if (opt.weapon === 'sword') {
+    weapon = new THREE.Group(); weapon.position.set(0, -0.85, 0.15); armR.add(weapon);
+    part(0.12, 0.25, 0.12, 0x5b3a1e, 0, 0, 0, weapon);
+    part(0.45, 0.1, 0.12, 0xaaaaaa, 0, 0.15, 0, weapon);
+    part(0.12, 1.3, 0.08, opt.blade || 0xdfe8f0, 0, 0.85, 0, weapon);
+    weapon.rotation.x = Math.PI / 2;
+  } else if (opt.weapon === 'bow') {
+    weapon = part(0.1, 1.2, 0.1, 0x8b5a2b, 0, -0.85, 0.2, armL);
+  } else if (opt.weapon === 'axe') {
+    weapon = new THREE.Group(); weapon.position.set(0, -0.85, 0.15); armR.add(weapon);
+    part(0.12, 1.2, 0.12, 0x5b3a1e, 0, 0.5, 0, weapon);
+    part(0.12, 0.5, 0.5, 0x999999, 0, 1.0, 0.2, weapon);
+    weapon.rotation.x = Math.PI / 2;
+  }
+  let shield = null;
+  if (opt.shield) {
+    shield = part(0.12, 0.9, 0.8, opt.shield, -0.15, -0.6, 0.25, armL);
+  }
+  g.scale.setScalar(s);
+  g.userData = { legL, legR, armL, armR, head, weapon, shield };
+  return g;
+}
+
+// ======================= 玩家 =======================
+const player = {
+  pos: new THREE.Vector3(SPAWN.x, terrainHeight(SPAWN.x, SPAWN.z), SPAWN.z),
+  vel: new THREE.Vector3(), yaw: Math.PI, pitch: -0.15,
+  hp: 100, maxHp: 100, stamina: 100, onGround: true,
+  attackT: 0, attackCd: 0, combo: 0, comboTimer: 0, blocking: false, hurtT: 0, walkPhase: 0,
+};
+const hero = makeCharacter({
+  body: 0x8b1e1e, legs: 0x3b2a1a, skin: 0xd9772b, head: 0xe0782a, snout: 0xf5e6d0,
+  ears: true, eye: 0x1a1a1a, cape: 0xc62828, weapon: 'sword', blade: 0x9be7ff, shield: 0x5d6b7a,
+});
+scene.add(hero);
+
+// ======================= 輸入 =======================
+const keys = {};
+let mouseDown = false, rightDown = false, locked = false, started = false;
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+if (isTouch) document.body.classList.add('touch');
+let joyX = 0, joyY = 0;
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyV' && started) cycleCam();
+  if (e.code === 'KeyE' && started) tryStartChallenge();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+renderer.domElement.addEventListener('mousedown', e => {
+  if (isTouch) return;
+  if (!locked && started) { renderer.domElement.requestPointerLock(); return; }
+  if (e.button === 0) { mouseDown = true; playerAttack(); }
+  if (e.button === 2) rightDown = true;
+});
+addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; if (e.button === 2) rightDown = false; });
+addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === renderer.domElement;
+  if (!locked && started && !gameWon) showMsg('暫停中', '點畫面繼續', 99999);
+  else if (locked) hideMsg();
+});
+document.addEventListener('mousemove', e => {
+  if (!locked) return;
+  const sens = 0.0025;
+  player.yaw -= e.movementX * sens;
+  player.pitch -= e.movementY * sens;
+  player.pitch = Math.max(-1.3, Math.min(1.1, player.pitch));
+});
+document.getElementById('startBtn').onclick = () => {
+  document.getElementById('overlay').style.display = 'none';
+  started = true;
+  if (!isTouch) { try { renderer.domElement.requestPointerLock(); } catch (e) {} }
+  else { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} }
+  if (progress.single + progress.team + progress.boss > 0) showMsg('歡迎回來！', '進度已經幫你存好了，繼續挑戰吧', 3500);
+  else showMsg('歡迎來到方塊島！', '先到藍色的「單挑擂台」，按 E 開始挑戰', 3500);
+};
+document.getElementById('resetBtn').onclick = () => {
+  if (!confirm('確定要把冠軍之路的進度全部歸零嗎？')) return;
+  progress.single = 0; progress.team = 0; progress.boss = 0; gameWon = false; saveProgress(); updateHUD();
+  showMsg('進度已經歸零', '', 1500);
+};
+
+// 視角：0 第三人稱、1 第一人稱、2 第二人稱
+let camMode = 0;
+const camNames = ['第三人稱', '第一人稱', '第二人稱'];
+function cycleCam() {
+  camMode = (camMode + 1) % 3;
+  document.getElementById('hud-cam').textContent = '視角：' + camNames[camMode] + '（V 切換）';
+  document.getElementById('crosshair').style.display = camMode === 1 ? 'block' : 'none';
+}
+
+// ======================= 敵人資料 =======================
+// type: melee / fast / ranged / tank / hopper / teleport / bomber / boss
+const SINGLE_FOES = [
+  { name: '疾風・小林', type: 'fast',     hp: 60,  dmg: 6,  speed: 7.5, look: { body: 0x29b6f6, legs: 0x0d47a1, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0x0288d1, weapon: 'sword' } },
+  { name: '神射手・艾蘿', type: 'ranged', hp: 60,  dmg: 9,  speed: 4.0, look: { body: 0x558b2f, legs: 0x33691e, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0x2e7d32, weapon: 'bow' } },
+  { name: '鐵壁・巴克', type: 'tank',     hp: 150, dmg: 12, speed: 3.0, size: 1.25, look: { body: 0x757575, legs: 0x424242, skin: 0x9e9e9e, head: 0xbdbdbd, helmet: 0x616161, weapon: 'axe', shield: 0x455a64 } },
+  { name: '跳跳蛙・霍普', type: 'hopper', hp: 80,  dmg: 10, speed: 5.0, look: { body: 0x66bb6a, legs: 0x388e3c, skin: 0x81c784, head: 0x7cc576, eye: 0xffeb3b, weapon: 'sword' } },
+  { name: '火花・史帕克', type: 'ranged', hp: 90,  dmg: 12, speed: 4.5, fire: true, look: { body: 0xff7043, legs: 0xbf360c, skin: 0xffcc80, head: 0xffcc80, helmet: 0xff3d00, weapon: 'bow' } },
+  { name: '暗影・夏德',   type: 'teleport', hp: 90, dmg: 11, speed: 5.5, look: { body: 0x37474f, legs: 0x263238, skin: 0x546e7a, head: 0x455a64, eye: 0xe040fb, weapon: 'sword', cape: 0x212121 } },
+  { name: '爆破王・布姆', type: 'bomber', hp: 100, dmg: 18, speed: 4.0, look: { body: 0xd32f2f, legs: 0x212121, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0xfafafa, weapon: null } },
+  { name: '劍聖・健次',   type: 'melee',  hp: 160, dmg: 14, speed: 5.8, look: { body: 0xeceff1, legs: 0x263238, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0x212121, weapon: 'sword', blade: 0xffd54a, cape: 0x8e24aa } },
+];
+const TEAM_FIGHTS = [
+  { title: '熔岩幫', foes: [
+    { name: '熔岩幫・烈焰', type: 'melee',  hp: 90, dmg: 9, speed: 5.2, look: { body: 0xe65100, legs: 0x3e2723, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0xff6f00, weapon: 'axe' } },
+    { name: '熔岩幫・灰燼', type: 'ranged', hp: 70, dmg: 8, speed: 4.2, fire: true, look: { body: 0x6d4c41, legs: 0x3e2723, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0x4e342e, weapon: 'bow' } },
+    { name: '熔岩幫・岩漿', type: 'tank',   hp: 140, dmg: 11, speed: 3.2, size: 1.2, look: { body: 0xbf360c, legs: 0x3e2723, skin: 0x8d6e63, head: 0x8d6e63, weapon: 'axe', shield: 0xff3d00 } },
+  ]},
+  { title: '追獵隊', foes: [
+    { name: '追獵隊・隊長', type: 'melee',  hp: 110, dmg: 10, speed: 6.0, look: { body: 0x1565c0, legs: 0x0d47a1, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0xffd600, weapon: 'sword', cape: 0x1565c0 } },
+    { name: '追獵隊・獵犬', type: 'fast',   hp: 70,  dmg: 7,  speed: 8.0, look: { body: 0x90a4ae, legs: 0x455a64, skin: 0xbcaaa4, head: 0xbcaaa4, ears: true, snout: 0xd7ccc8, weapon: 'sword' } },
+    { name: '追獵隊・鷹眼', type: 'ranged', hp: 70,  dmg: 10, speed: 4.5, look: { body: 0x1b5e20, legs: 0x0d47a1, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0x1b5e20, weapon: 'bow' } },
+    { name: '追獵隊・炸彈', type: 'bomber', hp: 80,  dmg: 15, speed: 4.5, look: { body: 0xc62828, legs: 0x0d47a1, skin: 0xf2c9a0, head: 0xf2c9a0, helmet: 0xc62828, weapon: null } },
+  ]},
+];
+const BOSS = { name: '虛空王・沃雷克斯', type: 'boss', hp: 900, dmg: 18, speed: 4.8, size: 1.9,
+  look: { body: 0x311b92, legs: 0x1a0f3d, skin: 0x4527a0, head: 0x1a0f3d, eye: 0xff1744, horns: 0xe1bee7, cape: 0x6a1b9a, weapon: 'sword', blade: 0xd500f9 } };
+
+// 進度（存在瀏覽器裡，下次打開會繼續）
+const progress = { single: 0, team: 0, boss: 0 }; // single: 0-8, team: 0-2, boss: 0-1
+try { const sv = JSON.parse(localStorage.getItem('islandpvp_progress') || '{}'); for (const k in progress) if (typeof sv[k] === 'number') progress[k] = sv[k]; } catch (e) {}
+function saveProgress() { try { localStorage.setItem('islandpvp_progress', JSON.stringify(progress)); } catch (e) {} }
+let fight = null; // { arena, enemies:[], label }
+let gameWon = false;
+
+// ======================= 敵人 =======================
+const enemies = [];
+function spawnEnemy(def, arena, idx, total) {
+  const mesh = makeCharacter(Object.assign({ size: def.size || 1 }, def.look));
+  const ang = Math.PI * 0.5 + (idx - (total - 1) / 2) * 0.5;
+  const x = arena.x + Math.cos(ang) * (arena.r * 0.6);
+  const z = arena.z - Math.sin(ang) * (arena.r * 0.6);
+  mesh.position.set(x, terrainHeight(x, z), z);
+  scene.add(mesh);
+  const label = makeLabel(def.name, def.type === 'boss' ? '#ff6bff' : '#ffeb3b', def.type === 'boss' ? 1.3 : 0.8);
+  label.position.y = 3.4 * (def.size || 1) + 0.4;
+  label.scale.multiplyScalar(1 / (def.size || 1));
+  mesh.add(label);
+  const e = {
+    def, mesh, hp: def.hp, maxHp: def.hp, pos: mesh.position, vy: 0, kb: new THREE.Vector3(),
+    atkCd: 1 + Math.random(), atkAnim: 0, hurtT: 0, walkPhase: Math.random() * 6, state: 'chase',
+    special: 3 + Math.random() * 2, strafe: Math.random() < 0.5 ? 1 : -1, phase: 1, dead: false,
+  };
+  enemies.push(e);
+  return e;
+}
+
+const projectiles = [];
+function shoot(from, target, dmg, opts = {}) {
+  const geo = opts.big ? new THREE.SphereGeometry(0.5, 10, 10) : new THREE.BoxGeometry(0.12, 0.12, 0.9);
+  const mat = new THREE.MeshBasicMaterial({ color: opts.color || 0xdddddd });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(from);
+  const dir = target.clone().sub(from).normalize();
+  m.lookAt(from.clone().add(dir));
+  scene.add(m);
+  projectiles.push({ mesh: m, vel: dir.multiplyScalar(opts.speed || 22), dmg, life: 3, gravity: opts.gravity ?? 4 });
+}
+
+const bombs = [];
+function throwBomb(e) {
+  const m = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: 0xd32f2f }));
+  m.scale.setScalar(0.6);
+  m.position.copy(e.pos).add(new THREE.Vector3(0, 2.2, 0));
+  scene.add(m);
+  const t = 1.1;
+  const target = player.pos.clone();
+  const vel = target.clone().sub(m.position).divideScalar(t);
+  vel.y = (target.y - m.position.y) / t + 0.5 * 20 * t;
+  bombs.push({ mesh: m, vel, fuse: t + 0.25, dmg: e.def.dmg, landed: false });
+}
+
+const particles = [];
+function burst(pos, color, n = 10, spd = 6) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color }));
+    m.scale.setScalar(0.18 + Math.random() * 0.15);
+    m.position.copy(pos);
+    scene.add(m);
+    particles.push({ mesh: m, vel: new THREE.Vector3((Math.random() - .5) * spd, Math.random() * spd, (Math.random() - .5) * spd), life: 0.6 + Math.random() * 0.4 });
+  }
+}
+// 衝擊波（Boss 砸地）
+const shockwaves = [];
+function shockwave(pos, maxR, dmg) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.4, 40), new THREE.MeshBasicMaterial({ color: 0xd500f9, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(pos.x, pos.y + 0.3, pos.z);
+  scene.add(m);
+  shockwaves.push({ mesh: m, r: 1, maxR, dmg, hit: false, center: pos.clone() });
+}
+
+// ======================= 戰鬥 =======================
+function damagePlayer(amount, fromPos) {
+  if (player.hp <= 0 || player.hurtT > 0) return;
+  let dmg = amount;
+  if (player.blocking && fromPos) {
+    const toSrc = fromPos.clone().sub(player.pos); toSrc.y = 0; toSrc.normalize();
+    const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+    if (fwd.dot(toSrc) > 0.2) { dmg *= 0.25; burst(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0)).add(fwd), 0xffffff, 6, 4); }
+  }
+  player.hp -= dmg;
+  player.hurtT = 0.35;
+  if (fromPos) {
+    const kb = player.pos.clone().sub(fromPos); kb.y = 0; kb.normalize().multiplyScalar(player.blocking ? 4 : 9);
+    player.vel.x += kb.x; player.vel.z += kb.z;
+  }
+  const f = document.getElementById('flash'); f.style.opacity = 1; setTimeout(() => f.style.opacity = 0, 120);
+  if (player.hp <= 0) playerDie();
+}
+
+function playerAttack() {
+  if (player.attackCd > 0 || player.hp <= 0) return;
+  player.combo = player.comboTimer > 0 ? (player.combo + 1) % 3 : 0;
+  player.comboTimer = 0.7;
+  player.attackT = 0.28;
+  player.attackCd = 0.32;
+  const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  const dmg = player.combo === 2 ? 22 : 12;
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const to = e.pos.clone().sub(player.pos); to.y = 0;
+    const dist = to.length();
+    const reach = 3.2 + (e.def.size || 1) * 0.6;
+    if (dist < reach && fwd.dot(to.normalize()) > 0.35) {
+      let d = dmg;
+      if (e.def.type === 'tank' && Math.random() < 0.35) { d *= 0.3; burst(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xcccccc, 5); }
+      e.hp -= d;
+      e.hurtT = 0.2;
+      const kbPow = (player.combo === 2 ? 13 : 6) / (e.def.size || 1);
+      e.kb.add(to.multiplyScalar(kbPow));
+      if (player.combo === 2) e.vy = 6;
+      burst(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xff4444, 8);
+      if (e.hp <= 0) killEnemy(e);
+    }
+  }
+}
+
+function killEnemy(e) {
+  e.dead = true;
+  burst(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffffff, 20, 9);
+  scene.remove(e.mesh);
+  const i = enemies.indexOf(e); if (i >= 0) enemies.splice(i, 1);
+  checkFightEnd();
+}
+
+function playerDie() {
+  showMsg('你被打倒了！', '回到出生點，再試一次', 2600);
+  endFight(false);
+  setTimeout(() => {
+    player.pos.set(SPAWN.x, terrainHeight(SPAWN.x, SPAWN.z), SPAWN.z);
+    player.vel.set(0, 0, 0);
+    player.hp = player.maxHp;
+  }, 900);
+}
+
+// ======================= 挑戰流程 =======================
+function arenaAt(pos) {
+  for (const k in ARENAS) { const a = ARENAS[k]; if (Math.hypot(pos.x - a.x, pos.z - a.z) < a.r) return k; }
+  return null;
+}
+function nextChallengeFor(k) {
+  if (k === 'single') return progress.single < 8 ? `第 ${progress.single + 1}/8 戰：${SINGLE_FOES[progress.single].name}` : null;
+  if (k === 'team') {
+    if (progress.single < 8) return 'LOCK:先打完單挑擂台全部 8 位對手';
+    return progress.team < 2 ? `團隊戰 ${progress.team + 1}/2：${TEAM_FIGHTS[progress.team].title}` : null;
+  }
+  if (k === 'boss') {
+    if (progress.team < 2) return 'LOCK:先打贏團隊擂台的兩支隊伍';
+    return progress.boss < 1 ? `最終決戰：${BOSS.name}` : null;
+  }
+}
+function tryStartChallenge() {
+  if (fight || player.hp <= 0) return;
+  const k = arenaAt(player.pos); if (!k) return;
+  const n = nextChallengeFor(k);
+  if (!n || n.startsWith('LOCK')) return;
+  const a = ARENAS[k];
+  fight = { arena: k };
+  player.hp = player.maxHp;
+  if (k === 'single') { spawnEnemy(SINGLE_FOES[progress.single], a, 0, 1); }
+  else if (k === 'team') { const f = TEAM_FIGHTS[progress.team]; f.foes.forEach((d, i) => spawnEnemy(d, a, i, f.foes.length)); }
+  else { spawnEnemy(BOSS, a, 0, 1); }
+  showMsg('開戰！', n, 1600);
+}
+function checkFightEnd() {
+  if (!fight || enemies.length > 0) return;
+  const k = fight.arena;
+  if (k === 'single') {
+    progress.single++;
+    if (progress.single >= 8) showMsg('單挑擂台全破！', '團隊擂台（橘色）已解鎖', 3200);
+    else showMsg('勝利！', `下一位：${SINGLE_FOES[progress.single].name}（按 E）`, 2600);
+  } else if (k === 'team') {
+    progress.team++;
+    if (progress.team >= 2) showMsg('團隊擂台全破！', '虛空神殿（紫色）已開啟……', 3500);
+    else showMsg('打敗熔岩幫！', '下一隊：追獵隊（按 E）', 2600);
+  } else {
+    progress.boss = 1; gameWon = true;
+    showMsg('🏆 你是方塊島冠軍！', '虛空王被打倒了！謝謝遊玩', 999999);
+  }
+  saveProgress();
+  fight = null;
+  player.hp = player.maxHp;
+}
+function endFight() {
+  for (const e of enemies.slice()) scene.remove(e.mesh);
+  enemies.length = 0;
+  for (const p of projectiles) scene.remove(p.mesh); projectiles.length = 0;
+  for (const b of bombs) scene.remove(b.mesh); bombs.length = 0;
+  fight = null;
+}
+
+// ======================= UI =======================
+let msgTimer = null;
+function showMsg(t, sub, ms) {
+  const m = document.getElementById('msg');
+  m.innerHTML = t + (sub ? `<small>${sub}</small>` : '');
+  m.style.opacity = 1;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => m.style.opacity = 0, ms);
+}
+function hideMsg() { document.getElementById('msg').style.opacity = 0; }
+
+function updateHUD() {
+  document.querySelector('#hp > div').style.width = Math.max(0, player.hp / player.maxHp * 100) + '%';
+  document.querySelector('#stamina > div').style.width = player.stamina + '%';
+  // 進度
+  let html = '<h3>🏆 冠軍之路</h3>';
+  html += `<div class="${progress.single >= 8 ? 'done' : 'cur'}">🔵 單挑擂台 ${progress.single}/8</div>`;
+  html += `<div class="${progress.team >= 2 ? 'done' : progress.single >= 8 ? 'cur' : 'lock'}">🟠 團隊擂台 ${progress.team}/2</div>`;
+  html += `<div class="${progress.boss ? 'done' : progress.team >= 2 ? 'cur' : 'lock'}">🟣 虛空神殿 ${progress.boss}/1</div>`;
+  document.getElementById('hud-prog').innerHTML = html;
+  // 敵人血條
+  document.getElementById('enemyBars').innerHTML = enemies.map(e =>
+    `<div class="ebar">${e.def.name}<div class="bar"><div style="width:${Math.max(0, e.hp / e.maxHp * 100)}%"></div></div></div>`).join('');
+  // 提示
+  const pr = document.getElementById('prompt');
+  const k = !fight && arenaAt(player.pos);
+  if (k) {
+    const n = nextChallengeFor(k);
+    pr.style.display = 'block';
+    if (!n) pr.textContent = '✔ 這個擂台已經全破';
+    else if (n.startsWith('LOCK:')) pr.textContent = '🔒 ' + n.slice(5);
+    else pr.innerHTML = `按 <b style="color:#ffd54a">E</b> 開始 — ${n}`;
+  } else pr.style.display = 'none';
+}
+
+const mm = document.getElementById('minimap').getContext('2d');
+function drawMinimap() {
+  const W = 170, s = W / 200;
+  mm.clearRect(0, 0, W, W);
+  mm.save(); mm.beginPath(); mm.arc(W / 2, W / 2, W / 2, 0, 7); mm.clip();
+  mm.fillStyle = '#2f8fd8'; mm.fillRect(0, 0, W, W);
+  mm.fillStyle = '#7cc152'; mm.beginPath(); mm.arc(W / 2, W / 2, (ISLAND_R - 12) * s, 0, 7); mm.fill();
+  for (const k in ARENAS) {
+    const a = ARENAS[k];
+    mm.fillStyle = '#' + a.color.toString(16).padStart(6, '0');
+    mm.beginPath(); mm.arc(W / 2 + a.x * s, W / 2 + a.z * s, a.r * s, 0, 7); mm.fill();
+  }
+  mm.fillStyle = '#ff5252';
+  for (const e of enemies) { mm.beginPath(); mm.arc(W / 2 + e.pos.x * s, W / 2 + e.pos.z * s, 3, 0, 7); mm.fill(); }
+  const px = W / 2 + player.pos.x * s, pz = W / 2 + player.pos.z * s;
+  mm.translate(px, pz); mm.rotate(-player.yaw);
+  mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(0, 7); mm.lineTo(-5, -5); mm.lineTo(5, -5); mm.closePath(); mm.fill();
+  mm.restore();
+}
+
+// ======================= 動畫工具 =======================
+function animateLimbs(ud, phase, moving, atkT, atkDur) {
+  const sw = moving ? Math.sin(phase) * 0.8 : 0;
+  ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw;
+  ud.armL.rotation.x = -sw * 0.7;
+  if (atkT > 0) {
+    const t = 1 - atkT / atkDur;
+    ud.armR.rotation.x = -2.4 + t * 3.2;
+  } else ud.armR.rotation.x = sw * 0.7;
+}
+function pushOut(pos, r) {
+  for (const o of obstacles) {
+    const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), min = o.r + r;
+    if (d < min && d > 0.001) { pos.x = o.x + dx / d * min; pos.z = o.z + dz / d * min; }
+  }
+  const d = Math.hypot(pos.x, pos.z), lim = ISLAND_R - 18;
+  if (d > lim) { pos.x *= lim / d; pos.z *= lim / d; }
+}
+
+// ======================= 更新 =======================
+const GRAV = 22;
+function updatePlayer(dt) {
+  player.hurtT = Math.max(0, player.hurtT - dt);
+  player.attackT = Math.max(0, player.attackT - dt);
+  player.attackCd = Math.max(0, player.attackCd - dt);
+  player.comboTimer = Math.max(0, player.comboTimer - dt);
+  if (mouseDown) playerAttack();
+  player.blocking = rightDown && player.hp > 0;
+
+  const fwd = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw));
+  const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+  const move = new THREE.Vector3();
+  if (keys.KeyW) move.add(fwd);
+  if (keys.KeyS) move.sub(fwd);
+  if (keys.KeyD) move.add(right);
+  if (keys.KeyA) move.sub(right);
+  if (joyX || joyY) { move.addScaledVector(fwd, -joyY); move.addScaledVector(right, joyX); }
+  const moving = move.lengthSq() > 0 && player.hp > 0;
+  let speed = 6.5;
+  const sprinting = keys.ShiftLeft && moving && player.stamina > 0 && !player.blocking;
+  if (sprinting) { speed = 10.5; player.stamina = Math.max(0, player.stamina - 28 * dt); }
+  else player.stamina = Math.min(100, player.stamina + 18 * dt);
+  if (player.blocking) speed *= 0.45;
+  if (moving) move.normalize().multiplyScalar(speed * (joyX || joyY ? Math.min(1, Math.hypot(joyX, joyY) * 1.3) : 1));
+
+  // 水平速度：目標速度 + 擊退衰減
+  player.vel.x += (move.x - player.vel.x) * Math.min(1, dt * 10);
+  player.vel.z += (move.z - player.vel.z) * Math.min(1, dt * 10);
+  if (keys.Space && player.onGround && player.hp > 0) { player.vel.y = 9; player.onGround = false; }
+  player.vel.y -= GRAV * dt;
+  player.pos.addScaledVector(player.vel, dt);
+  pushOut(player.pos, 0.6);
+  const gh = terrainHeight(player.pos.x, player.pos.z);
+  if (player.pos.y <= gh) { player.pos.y = gh; player.vel.y = 0; player.onGround = true; }
+
+  // 模型
+  hero.position.copy(player.pos);
+  hero.rotation.y = player.yaw;
+  if (moving) player.walkPhase += dt * (sprinting ? 14 : 10);
+  animateLimbs(hero.userData, player.walkPhase, moving && player.onGround, player.attackT, 0.28);
+  hero.userData.armL.rotation.x = player.blocking ? -1.5 : hero.userData.armL.rotation.x;
+  hero.userData.armL.rotation.z = player.blocking ? 0.6 : 0;
+  hero.userData.head.visible = camMode !== 1;
+}
+
+function updateEnemy(e, dt) {
+  const d = e.def;
+  e.hurtT = Math.max(0, e.hurtT - dt);
+  e.atkCd -= dt; e.special -= dt;
+  e.atkAnim = Math.max(0, e.atkAnim - dt);
+  const to = player.pos.clone().sub(e.pos); to.y = 0;
+  const dist = to.length();
+  const dir = to.clone().normalize();
+  const size = d.size || 1;
+  let move = new THREE.Vector3();
+  let speed = d.speed;
+  if (player.hp <= 0) speed = 0;
+
+  // Boss 第二階段
+  if (d.type === 'boss' && e.phase === 1 && e.hp < e.maxHp * 0.5) {
+    e.phase = 2; speed *= 1.2;
+    showMsg('虛空王憤怒了！', '第二階段：召喚手下＋連續衝擊波', 2200);
+    const a = ARENAS.boss;
+    spawnEnemy({ name: '虛空僕從', type: 'fast', hp: 50, dmg: 6, speed: 7, look: { body: 0x4a148c, legs: 0x1a0f3d, skin: 0x7e57c2, head: 0x311b92, eye: 0xff1744, weapon: 'sword', blade: 0xd500f9 } }, a, 0, 2);
+    spawnEnemy({ name: '虛空僕從', type: 'ranged', hp: 50, dmg: 7, speed: 4.5, look: { body: 0x4a148c, legs: 0x1a0f3d, skin: 0x7e57c2, head: 0x311b92, eye: 0xff1744, weapon: 'bow' } }, a, 1, 2);
+  }
+  if (d.type === 'boss' && e.phase === 2) speed = d.speed * 1.25;
+
+  switch (d.type) {
+    case 'ranged': {
+      if (dist < 9) move.copy(dir).negate();
+      else if (dist > 16) move.copy(dir);
+      else move.set(-dir.z * e.strafe, 0, dir.x * e.strafe);
+      if (e.special < 0) { e.strafe *= -1; e.special = 2 + Math.random() * 2; }
+      if (e.atkCd <= 0 && dist < 28) {
+        e.atkCd = d.fire ? 1.4 : 1.6; e.atkAnim = 0.3;
+        const from = e.pos.clone().add(new THREE.Vector3(0, 2 * size, 0));
+        const tgt = player.pos.clone().add(new THREE.Vector3(0, 1.4, 0)).addScaledVector(player.vel, dist / 26);
+        if (d.fire) shoot(from, tgt, d.dmg, { big: true, color: 0xff6d00, speed: 18, gravity: 0 });
+        else shoot(from, tgt, d.dmg, { color: 0xeeeeee, speed: 26, gravity: 2 });
+      }
+      break;
+    }
+    case 'hopper': {
+      if (dist > 2) move.copy(dir);
+      if (e.special < 0 && e.vy === 0) { e.vy = 11; e.special = 2.2; e.kb.addScaledVector(dir, 6); }
+      break;
+    }
+    case 'teleport': {
+      if (dist > 2) move.copy(dir);
+      if (e.special < 0) {
+        e.special = 4 + Math.random() * 2;
+        burst(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xe040fb, 14);
+        const back = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)).multiplyScalar(-2.5);
+        e.pos.x = player.pos.x + back.x; e.pos.z = player.pos.z + back.z;
+        burst(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xe040fb, 14);
+        e.atkCd = 0.45;
+      }
+      break;
+    }
+    case 'bomber': {
+      if (dist < 8) move.copy(dir).negate(); else if (dist > 14) move.copy(dir);
+      else move.set(-dir.z * e.strafe, 0, dir.x * e.strafe);
+      if (e.atkCd <= 0 && dist < 22) { e.atkCd = 2.3; e.atkAnim = 0.3; throwBomb(e); }
+      break;
+    }
+    case 'boss': {
+      if (dist > 3.5) move.copy(dir);
+      if (e.special < 0) {
+        e.special = e.phase === 2 ? 3.2 : 5;
+        const pick = Math.random();
+        if (pick < 0.45) { // 砸地衝擊波
+          e.vy = 10; e.slam = true;
+        } else { // 虛空彈幕
+          const from = e.pos.clone().add(new THREE.Vector3(0, 3.5, 0));
+          const n = e.phase === 2 ? 7 : 5;
+          for (let i = 0; i < n; i++) {
+            const off = (i - (n - 1) / 2) * 0.18;
+            const dd = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), off);
+            shoot(from, from.clone().add(dd.multiplyScalar(10)).setY(player.pos.y + 1.2), 10, { big: true, color: 0xd500f9, speed: 15, gravity: 0 });
+          }
+        }
+      }
+      break;
+    }
+    default: { // melee / fast / tank
+      if (dist > 2.2 * size) move.copy(dir);
+      else if (d.type === 'fast') move.set(-dir.z * e.strafe, 0, dir.x * e.strafe).multiplyScalar(0.5);
+      if (d.type === 'melee' && e.special < 0 && dist < 9 && dist > 4) { // 劍聖衝刺
+        e.special = 4; e.kb.addScaledVector(dir, 18);
+      }
+    }
+  }
+
+  // 近戰攻擊（大多數敵人都會）
+  const meleeRange = 2.6 * size;
+  if (['melee', 'fast', 'tank', 'hopper', 'teleport', 'boss'].includes(d.type) && dist < meleeRange && e.atkCd <= 0) {
+    e.atkCd = d.type === 'fast' ? 0.7 : d.type === 'tank' ? 1.6 : d.type === 'boss' ? 1.2 : 1.0;
+    e.atkAnim = 0.3;
+    setTimeout(() => {
+      if (e.dead) return;
+      const now = player.pos.clone().sub(e.pos); now.y = 0;
+      if (now.length() < meleeRange + 0.6) damagePlayer(d.dmg, e.pos.clone());
+    }, 180);
+  }
+
+  if (move.lengthSq() > 0) move.normalize().multiplyScalar(speed);
+  if (e.hurtT > 0) move.multiplyScalar(0.3);
+  e.pos.x += (move.x + e.kb.x) * dt;
+  e.pos.z += (move.z + e.kb.z) * dt;
+  e.kb.multiplyScalar(Math.max(0, 1 - dt * 6));
+  e.vy -= GRAV * dt;
+  e.pos.y += e.vy * dt;
+  pushOut(e.pos, 0.6 * size);
+  // 不讓敵人離開擂台太遠
+  if (fight) {
+    const a = ARENAS[fight.arena];
+    const ax = e.pos.x - a.x, az = e.pos.z - a.z, ad = Math.hypot(ax, az);
+    if (ad > a.r + 8) { e.pos.x = a.x + ax / ad * (a.r + 8); e.pos.z = a.z + az / ad * (a.r + 8); }
+  }
+  const gh = terrainHeight(e.pos.x, e.pos.z);
+  if (e.pos.y <= gh) {
+    if (e.vy < -2 && e.slam) {
+      e.slam = false;
+      shockwave(e.pos, e.phase === 2 ? 16 : 12, 16);
+      if (e.phase === 2) setTimeout(() => !e.dead && shockwave(e.pos, 18, 12), 400);
+      burst(e.pos.clone(), 0xd500f9, 25, 10);
+    }
+    if (d.type === 'hopper' && e.vy < -2 && dist < 3.5) damagePlayer(d.dmg, e.pos.clone());
+    e.pos.y = gh; e.vy = 0;
+  }
+
+  e.mesh.rotation.y = Math.atan2(dir.x, dir.z);
+  e.walkPhase += dt * 9;
+  animateLimbs(e.mesh.userData, e.walkPhase, move.lengthSq() > 0.1, e.atkAnim, 0.3);
+  // 受傷閃白
+  e.mesh.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissive.setHex(e.hurtT > 0 ? 0x993333 : 0x000000); });
+}
+
+function updateProjectiles(dt) {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.vel.y -= p.gravity * dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.lookAt(p.mesh.position.clone().add(p.vel));
+    p.life -= dt;
+    const pp = p.mesh.position;
+    const hit = Math.hypot(pp.x - player.pos.x, pp.z - player.pos.z) < 0.8 && pp.y > player.pos.y && pp.y < player.pos.y + 2.8;
+    if (hit) damagePlayer(p.dmg, pp.clone().sub(p.vel.clone().setY(0).normalize()));
+    if (hit || p.life <= 0 || pp.y < terrainHeight(pp.x, pp.z)) {
+      if (!hit) burst(pp.clone(), 0xbbbbbb, 4, 3);
+      scene.remove(p.mesh); projectiles.splice(i, 1);
+    }
+  }
+  for (let i = bombs.length - 1; i >= 0; i--) {
+    const b = bombs[i];
+    b.fuse -= dt;
+    if (!b.landed) {
+      b.vel.y -= 20 * dt;
+      b.mesh.position.addScaledVector(b.vel, dt);
+      const gh = terrainHeight(b.mesh.position.x, b.mesh.position.z);
+      if (b.mesh.position.y < gh + 0.3) { b.mesh.position.y = gh + 0.3; b.landed = true; }
+    }
+    b.mesh.material.color.setHex(Math.floor(b.fuse * 10) % 2 ? 0xffffff : 0xd32f2f);
+    if (b.fuse <= 0) {
+      burst(b.mesh.position.clone(), 0xff9800, 24, 11);
+      if (b.mesh.position.distanceTo(player.pos.clone().setY(b.mesh.position.y)) < 3.6) damagePlayer(b.dmg, b.mesh.position.clone());
+      scene.remove(b.mesh); bombs.splice(i, 1);
+    }
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.vel.y -= 18 * dt; p.mesh.position.addScaledVector(p.vel, dt); p.life -= dt;
+    p.mesh.scale.multiplyScalar(0.97);
+    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+  }
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const s = shockwaves[i];
+    s.r += dt * 14;
+    s.mesh.scale.setScalar(s.r);
+    s.mesh.material.opacity = 0.85 * (1 - s.r / s.maxR);
+    const pd = Math.hypot(player.pos.x - s.center.x, player.pos.z - s.center.z);
+    if (!s.hit && Math.abs(pd - s.r) < 1.2 && player.pos.y - terrainHeight(player.pos.x, player.pos.z) < 0.6) {
+      s.hit = true; damagePlayer(s.dmg, s.center);
+    }
+    if (s.r >= s.maxR) { scene.remove(s.mesh); shockwaves.splice(i, 1); }
+  }
+}
+
+// ======================= 攝影機 =======================
+const camPos = new THREE.Vector3();
+function updateCamera(dt) {
+  const head = player.pos.clone().add(new THREE.Vector3(0, 2.6, 0));
+  const dir = new THREE.Vector3(
+    Math.sin(player.yaw) * Math.cos(player.pitch),
+    Math.sin(player.pitch),
+    Math.cos(player.yaw) * Math.cos(player.pitch));
+  let target, look;
+  if (camMode === 1) { // 第一人稱
+    target = head.clone().add(new THREE.Vector3(Math.sin(player.yaw) * 0.3, 0.1, Math.cos(player.yaw) * 0.3));
+    camera.position.copy(target);
+    camera.lookAt(target.clone().add(dir));
+    camPos.copy(target);
+    return;
+  }
+  if (camMode === 0) { // 第三人稱：在背後
+    target = head.clone().addScaledVector(dir, -7).add(new THREE.Vector3(0, 1.2, 0));
+    look = head.clone().addScaledVector(dir, 4);
+  } else { // 第二人稱：在前面看著自己
+    target = head.clone().addScaledVector(dir, 6).add(new THREE.Vector3(0, 0.8, 0));
+    look = head.clone();
+  }
+  const minY = terrainHeight(target.x, target.z) + 0.8;
+  if (target.y < minY) target.y = minY;
+  camPos.lerp(target, Math.min(1, dt * 12));
+  camera.position.copy(camPos);
+  camera.lookAt(look);
+}
+camPos.copy(player.pos).add(new THREE.Vector3(0, 4, -7));
+
+// ======================= 主迴圈 =======================
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!started || (!locked && !gameWon && !isTouch)) dt = 0;
+  if (dt > 0) {
+    updatePlayer(dt);
+    for (const e of enemies.slice()) updateEnemy(e, dt);
+    updateProjectiles(dt);
+    updateHUD();
+  }
+  updateCamera(dt || 0.016);
+  sun.position.set(player.pos.x + 40, 80, player.pos.z + 30);
+  sun.target.position.copy(player.pos);
+  drawMinimap();
+  renderer.render(scene, camera);
+}
+updateHUD();
+requestAnimationFrame(loop);
+
+// ======================= 手機觸控 =======================
+if (isTouch) {
+  const joy = document.getElementById('joy'), knob = document.getElementById('knob');
+  let joyId = null, lookId = null, lx = 0, ly = 0;
+  const setJoy = t => {
+    const r = joy.getBoundingClientRect();
+    let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+    const max = r.width / 2, d = Math.hypot(dx, dy);
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    joyX = dx / max; joyY = dy / max;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  joy.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; setJoy(t); }, { passive: false });
+  // 右半邊滑動轉視角
+  renderer.domElement.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) if (lookId === null && t.clientX > innerWidth * 0.35) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; }
+  }, { passive: false });
+  addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) setJoy(t);
+      else if (t.identifier === lookId) {
+        player.yaw -= (t.clientX - lx) * 0.006;
+        player.pitch -= (t.clientY - ly) * 0.005;
+        player.pitch = Math.max(-1.3, Math.min(1.1, player.pitch));
+        lx = t.clientX; ly = t.clientY;
+      }
+    }
+    if (started) e.preventDefault();
+  }, { passive: false });
+  const endT = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) { joyId = null; joyX = joyY = 0; knob.style.transform = ''; }
+      if (t.identifier === lookId) lookId = null;
+    }
+  };
+  addEventListener('touchend', endT); addEventListener('touchcancel', endT);
+  // 按鈕
+  const hold = (id, on, off) => {
+    const b = document.getElementById(id);
+    b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); on(); }, { passive: false });
+    const up = e => { e.preventDefault(); b.classList.remove('on'); off && off(); };
+    b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
+  };
+  hold('bAtk', () => { mouseDown = true; playerAttack(); }, () => mouseDown = false);
+  hold('bShield', () => rightDown = true, () => rightDown = false);
+  hold('bJump', () => keys.Space = true, () => keys.Space = false);
+  hold('bRun', () => keys.ShiftLeft = true, () => keys.ShiftLeft = false);
+  hold('bE', () => started && tryStartChallenge());
+  hold('bV', () => started && cycleCam());
+}
+</script>
+</body>
+</html>

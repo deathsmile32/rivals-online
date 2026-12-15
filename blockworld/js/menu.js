@@ -106,7 +106,7 @@ const Menu = {
       case 'bedwars': location.href = '../bedwars/'; break;
       case 'gta': this.openPlay('gta'); break;
       case 'life': case 'horror': case 'ai': case 'oneblock': this.openPlay(k); break;
-      case 'ytpvp': UI.toast('YouTuber PvP 生存：等你的專案做好就匯入'); break;
+      case 'ytpvp': location.href = '../island-pvp/'; break;
       default: UI.toast('這個模式會在之後的版本加入'); break;
     }
   },
