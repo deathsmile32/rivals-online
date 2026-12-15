@@ -9,6 +9,7 @@ const VEH = {
   moto: { zh: '機車', L: 2.2, W: 0.8, H: 1.3, hp: 60, maxSpd: 33, acc: 16, turn: 2.4, price: 2500, sell: 500, kind: 'bike' },
   heli: { zh: '直升機', L: 6.5, W: 2.4, H: 2.6, hp: 160, maxSpd: 26, acc: 8, turn: 1.4, price: 40000, sell: 8000, kind: 'heli' },
   plane: { zh: '飛機', L: 9, W: 10, H: 2.6, hp: 160, maxSpd: 55, acc: 9, turn: 0.9, price: 60000, sell: 12000, kind: 'plane' },
+  jumbo: { zh: '波音 747', L: 26, W: 24, H: 7, hp: 500, maxSpd: 72, acc: 5, turn: 0.45, price: 800000, sell: 100000, kind: 'plane', vr: 34 },
 };
 const CAR_COLORS = [0xc8302c, 0x2c5ac8, 0xe8e8e8, 0x202024, 0x2c9a48, 0xe8b830, 0x8a8a90, 0xe07020, 0x6a2c9a];
 class Vehicle {
@@ -17,7 +18,7 @@ class Vehicle {
     this.id = id || newId(); this.type = type; this.D = D; this.dim = dim;
     this.pos = new THREE.Vector3(x, y, z); this.vel = new THREE.Vector3(); this.netPos = this.pos.clone();
     this.yaw = yaw || 0; this.pitch = 0; this.roll = 0; this.spd = 0; this.hp = D.hp;
-    this.hw = D.kind === 'bike' ? 0.5 : D.kind === 'plane' ? 1.6 : Math.min(1.2, D.W / 2 + 0.1); this.h = Math.min(D.H, 2.4);
+    this.hw = D.kind === 'bike' ? 0.5 : type === 'jumbo' ? 2.4 : D.kind === 'plane' ? 1.6 : Math.min(1.2, D.W / 2 + 0.1); this.h = Math.min(D.H, 2.4);
     this.driver = null; this.npc = null; this.owner = null; this.color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
     this.model = null; this.onGround = false; this.fireT = 0; this.rotor = 0; this.siren = false; this.wheel = 0; this.ai = null; this.age = 0; this.step = true;
   }
@@ -103,6 +104,28 @@ function buildVehicleModel(v) {
       extra.rotor = rot; extra.tail = tr;
       break;
     }
+    case 'jumbo': {
+      // 波音 747：白色機身、藍色線條、上層的「駝峰」、四具引擎
+      const Wt = vehMat(0xf4f4f6), Bl = vehMat(0x1c4fa8), Gy = vehMat(0xb8bcc4), Rd = vehMat(0xc8302c), Eng = vehMat(0x8a8e96);
+      vbox(body, 0, 3.4, 0, 3.4, 3.4, 22, Wt);                 // 機身
+      vbox(body, 0, 2.0, 0, 3.0, 0.6, 21, Gy);                 // 機腹
+      vbox(body, 0, 3.2, -11.6, 2.8, 2.8, 1.4, Wt);            // 機頭
+      vbox(body, 0, 3.0, -12.6, 2.0, 2.0, 0.8, Wt);
+      vbox(body, 0, 5.3, -6.5, 2.8, 1.2, 8, Wt);               // 上層駝峰
+      vbox(body, 0, 5.4, -10.4, 2.2, 0.8, 0.6, Gl);            // 駕駛艙窗
+      for (const s of [-1, 1]) { vbox(body, s * 1.71, 3.2, 0, 0.04, 0.35, 20, Bl); for (let k = -9; k <= 9; k += 1.2) vbox(body, s * 1.72, 4.1, k, 0.04, 0.3, 0.4, Gl); for (let k = -10; k <= -3; k += 1.2) vbox(body, s * 1.42, 5.4, k, 0.04, 0.3, 0.4, Gl); }
+      // 機翼（後掠）
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const span = 1.9 + i * 1.75; vbox(body, s * (1.7 + i * 1.75 + 0.87), 2.6 + i * 0.12, -1.5 + i * 1.1, 1.8, 0.3, 5.2 - i * 0.6, Wt); if (i === 5) vbox(body, s * (1.7 + i * 1.75 + 1.6), 3.1 + i * 0.12, -1.5 + i * 1.1, 0.2, 1.1, 1.6, Bl); }
+      // 引擎
+      for (const s of [-1, 1]) for (const d of [4.2, 8.0]) { vbox(body, s * d, 1.75, -3.2 + d * 0.55, 1.2, 1.2, 2.8, Eng); vbox(body, s * d, 1.75, -4.65 + d * 0.55, 0.9, 0.9, 0.1, vehMat(0x202024)); vbox(body, s * d, 2.35, -3.0 + d * 0.55, 0.3, 0.4, 1.6, Wt); }
+      // 尾翼
+      vbox(body, 0, 7.0, 9.6, 0.35, 5.6, 3.2, Bl);
+      vbox(body, 0, 9.4, 10.6, 0.36, 1.2, 1.6, Rd);
+      for (const s of [-1, 1]) vbox(body, s * 3.2, 3.9, 10.2, 5.2, 0.25, 2.2, Wt);
+      // 起落架
+      for (const [x, z] of [[0, -9.5], [-2.2, 1.5], [2.2, 1.5], [-1.2, 2.5], [1.2, 2.5]]) { vbox(body, x, 1.1, z, 0.25, 1.6, 0.25, Gy); wheel(x, 0.45, z, 0.45, 0.5); }
+      break;
+    }
     case 'plane': {
       const C = vehMat(v.color === 0x202024 ? 0xe8e8e8 : v.color);
       vbox(body, 0, 1.4, 0, 1.6, 1.6, 8.5, vehMat(0xf0f0f0));
@@ -177,9 +200,9 @@ function stepVehicle(game, v, dt, inp) {
     const driven = !!v.driver;
     v.throttle = clamp((v.throttle || 0) + (driven ? inp.thr : -1) * dt * 0.5, 0, 1);
     const target = v.throttle * D.maxSpd;
-    v.spd = lerp(v.spd, target, Math.min(1, dt * 0.35));
+    v.spd = lerp(v.spd, target, Math.min(1, dt * 0.35 * (D.vr ? 0.6 : 1)));
     if (inp.brake && v.onGround) v.spd *= Math.pow(0.1, dt);
-    const flying = v.spd > 24;
+    const VR = D.vr || 24, flying = v.spd > VR;
     // 仰角：空白鍵拉起、Shift 壓下
     let pi = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);
     if (v.onGround && !flying) pi = Math.max(0, pi) * 0;
@@ -190,7 +213,7 @@ function stepVehicle(game, v, dt, inp) {
     v.yaw += inp.steer * D.turn * dt * (flying ? 1 : 0.6) * clamp(v.spd / 10, 0, 1);
     const f = new THREE.Vector3(-Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), -Math.cos(v.yaw) * Math.cos(v.pitch));
     v.vel.x = f.x * v.spd; v.vel.z = f.z * v.spd;
-    const liftF = clamp((v.spd - 18) / 12, 0, 1);
+    const liftF = clamp((v.spd - VR + 6) / 12, 0, 1);
     v.vel.y = flying ? f.y * v.spd - (1 - liftF) * 4 : v.vel.y - GRAV * dt * (1 - liftF);
     if (!flying && v.onGround && v.pitch > 0) v.vel.y = Math.max(v.vel.y, 0);
     if (flying && v.pitch > 0.05 && v.onGround) v.vel.y = 4;

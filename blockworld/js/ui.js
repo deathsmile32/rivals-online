@@ -255,6 +255,19 @@ const UI = {
     SFX.play('click', 0.5);
     this.render();
   },
+  dragOK(ref) {
+    if (!/^(inv|cg|ch|fu|sm|arm):/.test(ref) || ref === 'fu:2') return false;
+    const cur = this.cursor; if (!cur) return false;
+    const s = this.getSlot(ref);
+    return this.allowed(ref, cur) && (!s || (sameKind(cur, s) && s.n < maxStack(s.id)));
+  },
+  dropOne(ref) {
+    const cur = this.cursor; if (!cur || !this.dragOK(ref)) return;
+    const s = this.getSlot(ref);
+    if (s) { s.n++; this.setSlot(ref, s); } else this.setSlot(ref, Object.assign({}, cur, { n: 1 }));
+    cur.n--; if (cur.n <= 0) this.cursor = null;
+    SFX.play('click', 0.35); this.render();
+  },
   quickMove(ref, s) {
     const p = game.me, [k, i] = ref.split(':'), n = +i;
     const intoInv = (st, from, to) => {
@@ -492,7 +505,24 @@ function setupScreenInput() {
     const s = e.target.closest('[data-s]');
     if (!s) return;
     e.preventDefault();
-    UI.clickSlot(s.dataset.s, e.button === 2, e.shiftKey);
+    const ref = s.dataset.s;
+    // 手上有東西：先等等看是不是要拖曳（拖過去的格子各放一個）
+    if (UI.cursor && !e.shiftKey && !UI.quickMode && UI.dragOK(ref)) { UI.drag = { start: ref, right: e.button === 2, moved: false, done: new Set() }; return; }
+    UI.clickSlot(ref, e.button === 2, e.shiftKey);
+  });
+  addEventListener('pointermove', e => {
+    const D = UI.drag; if (!D || !UI.cursor) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), s = el && el.closest && el.closest('[data-s]');
+    if (!s) return;
+    const ref = s.dataset.s;
+    if (ref === D.start && !D.moved) return;
+    if (!D.moved) { D.moved = true; UI.dropOne(D.start); D.done.add(D.start); }
+    if (!D.done.has(ref) && UI.dragOK(ref)) { D.done.add(ref); UI.dropOne(ref); }
+  });
+  addEventListener('pointerup', () => {
+    const D = UI.drag; if (!D) return;
+    UI.drag = null;
+    if (!D.moved) UI.clickSlot(D.start, D.right, false);
   });
   panel.addEventListener('pointerover', e => { const rec = e.target.closest('[data-rec]'); if (rec) UI.recipeDetail(+rec.dataset.rec); });
   addEventListener('pointermove', e => { const c = $('cursor'); c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px'; });

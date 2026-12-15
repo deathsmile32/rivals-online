@@ -374,19 +374,19 @@ Object.assign(Game.prototype, {
       for (const [, m] of this.mobs) if (m.dim === 'gta' && m.target === p) { if (m.type === 'cop') cops++; else if (m.type === 'pheli') helis++; else if (m.type === 'soldier') soldiers++; }
       for (const [, v] of this.vehicles) if (v.npc === 'cop' && v.target === p.id) cars++;
       const P0 = P;
-      if (cops < Math.min(2 + W * 2, 10) && Math.random() < 0.5) {
+      if (cops < Math.min(1 + W, 5) && Math.random() < 0.22) {
         for (let k = 0; k < 10; k++) {
           const a = Math.random() * TAU, d = 28 + Math.random() * 18, x = Math.floor(p.pos.x + Math.cos(a) * d), z = Math.floor(p.pos.z + Math.sin(a) * d);
           if (w.get(x, CITY_G, z) === 0 && w.get(x, CITY_G + 1, z) === 0 && BINFO[w.get(x, CITY_G - 1, z)].solid) { const c = this.spawnMob('cop', 'gta', x + 0.5, CITY_G, z + 0.5); c.target = p; break; }
         }
       }
-      if (W >= 2 && cars < W - 1 && Math.random() < 0.3) {
+      if (W >= 2 && cars < Math.floor(W / 2) && Math.random() < 0.15) {
         const save = P;
         const s = (() => { for (let k = 0; k < 12; k++) { const ri = Math.floor(Math.random() * CITY_ROADS.length), r = CITY_ROADS[ri]; const t = r.a + Math.random() * (r.b - r.a); const x = r.ax === 'x' ? t : r.c, z = r.ax === 'x' ? r.c : t; const d = Math.hypot(x - p.pos.x, z - p.pos.z); if (d > 45 && d < 80) return [x, z]; } return null; })();
         if (s) { const v = this.spawnVehicle('police', 'gta', s[0], CITY_G + 0.05, s[1], Math.atan2(-(p.pos.x - s[0]), -(p.pos.z - s[1]))); v.npc = 'cop'; v.target = p.id; v.siren = true; }
       }
-      if (W >= 4 && helis < (W >= 5 ? 2 : 1) && Math.random() < 0.1) { const a = Math.random() * TAU; const h = this.spawnMob('pheli', 'gta', p.pos.x + Math.cos(a) * 50, CITY_G + 26, p.pos.z + Math.sin(a) * 50); h.target = p; }
-      if (W >= 5 && soldiers < 6 && Math.random() < 0.3) {
+      if (W >= 4 && helis < 1 && Math.random() < 0.06) { const a = Math.random() * TAU; const h = this.spawnMob('pheli', 'gta', p.pos.x + Math.cos(a) * 50, CITY_G + 26, p.pos.z + Math.sin(a) * 50); h.target = p; }
+      if (W >= 5 && soldiers < 3 && Math.random() < 0.15) {
         const a = Math.random() * TAU, d = 30 + Math.random() * 10, x = Math.floor(p.pos.x + Math.cos(a) * d), z = Math.floor(p.pos.z + Math.sin(a) * d);
         if (w.get(x, CITY_G, z) === 0 && w.get(x, CITY_G + 1, z) === 0) { const s = this.spawnMob('soldier', 'gta', x + 0.5, CITY_G, z + 0.5); s.target = p; }
       }
@@ -650,7 +650,7 @@ Object.assign(Game.prototype, {
     const dot = (x, z, c, r) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, z, r / sc, 0, TAU); ctx.fill(); };
     const icon = (x, z, t) => { ctx.save(); ctx.translate(x, z); ctx.rotate(-yaw); ctx.font = (14 / sc) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, 0, 0); ctx.restore(); };
     const info = this.worlds.gta.info;
-    const SI = { gun: '🔫', cars: '🚗', clothes: '👕', estate: '🏠', mission: '⭐', chop: '🔧', airport: '✈️' };
+    const SI = { school: '🏫', mall: '🛍️', gun: this.life ? '🛒' : '🔫', cars: '🚗', clothes: '👕', estate: '🏠', mission: '⭐', chop: '🔧', airport: '✈️' };
     for (const s of info.shops) icon(s.x, s.z, SI[s.type] || '•');
     if (info.hospital) icon(info.hospital[0], info.hospital[2], '🏥');
     if (p.house != null) { const h = info.houses.find(x => x.id === p.house); if (h) icon(h.x, h.z, '🏡'); }

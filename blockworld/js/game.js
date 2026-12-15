@@ -160,7 +160,7 @@ class Game {
   // ---------- 世界與維度 ----------
   getWorld(dim) {
     if (this.worlds[dim]) return this.worlds[dim];
-    const w = generateWorld(dim, this.seed + (dim === 'nether' ? 1000 : dim === 'end' ? 2000 : 0), this.gunMode);
+    const w = generateWorld(dim, this.seed + (dim === 'nether' ? 1000 : dim === 'end' ? 2000 : 0), this.gunMode, !!this.meta.inf);
     const ch = this.save.changes && this.save.changes[dim];
     if (ch) w.importChanges(ch);
     const tl = this.save.tiles && this.save.tiles[dim];
@@ -701,7 +701,7 @@ class Game {
     if (fz > -0.3 || p.sneak || (p.blockedH && !p.fly)) p.sprint = false;
     if (this.gun.ads && !p.fly) p.sprint = false;
     // 創造模式：連按兩下跳 → 飛行
-    if (this.creative) {
+    if (this.creative || this.rule('fly')) {
       if (jump && !this._jumpHeld) { if (this.t - (this._lastJump || 0) < 0.3) { p.fly = !p.fly; p.vel.y = 0; } this._lastJump = this.t; }
       if (p.fly && p.onGround && this.keyDown('sneak')) p.fly = false;
     } else p.fly = false;
@@ -965,7 +965,7 @@ class Game {
         this.mine = null; this.crack.visible = false;
       } else if (hit) {
         const key = hit.x + ',' + hit.y + ',' + hit.z;
-        if (!this.mine || this.mine.key !== key) this.mine = { key, hit, t: 0, total: breakInfo(hit.id, st, this.creative).time };
+        if (!this.mine || this.mine.key !== key) this.mine = { key, hit, t: 0, total: breakInfo(hit.id, st, this.creative).time * (this.rule('fastMine') ? 0.12 : 1) };
         if (this.creative) { if (this.input.lPressed || this.mine.t > 0.25) { this.breakBlock(hit); this.mine = null; this.swingT = 0.3; } else this.mine.t += dt; }
         else {
           this.mine.t += dt; this.swingT = Math.max(this.swingT, 0.15);

@@ -39,7 +39,9 @@
   <div id="shophint"></div>
   <div id="mission"></div>
   <div id="cashfx"></div>
+  <div id="coords"></div>
   <div id="modeinfo"></div>
+  <div id="goal"></div>
   <div id="scare"></div>
   <div id="loading"><div>正在載入區塊…</div></div>
 </div>
@@ -79,6 +81,7 @@
   <button class="mc" onclick="Pause.close()">回到遊戲</button>
   <button class="mc" id="pauseOpen" onclick="Pause.openToLan()">開放給朋友（開房間）</button>
   <button class="mc" id="pauseFriends" onclick="Menu.show('mFriends');$('menu').classList.add('ingame')">邀請好友</button>
+  <button class="mc" onclick="Pause.cheats()">⚙️ 作弊／遊戲規則</button>
   <button class="mc" onclick="Pause.options()">選項</button>
   <button class="mc red" onclick="Pause.quit()">儲存並回到主選單</button>
 </div></div>
@@ -96,7 +99,7 @@
     <button class="mc big" onclick="Menu.show('mOptions')">Option</button>
     <button class="corner left" onclick="Menu.show('mFriends')" title="好友"><img id="friendIcon"><span>好友</span><i id="friendBadge"></i></button>
     <button class="corner right" onclick="Menu.show('mOther')" title="其他模式"><span class="og">🎮</span><span>Other Game</span></button>
-    <div class="ver">第三版：＋生活模擬、恐怖、AI 夥伴、OneBlock</div>
+    <div class="ver">第四版：無限地圖、作弊、新生物、747</div>
   </section>
 
   <section id="mPlay" class="mscreen hidden">
@@ -119,6 +122,9 @@
     <div class="sub" id="modeHint"></div>
     <div class="lbl">難度</div>
     <div class="row"><button class="mc tog" data-nd="easy">簡單</button><button class="mc tog" data-nd="normal">普通</button><button class="mc tog" data-nd="hard">困難</button></div>
+    <div id="sizeRow"><div class="lbl">地圖</div>
+    <div class="row"><button class="mc tog" data-ns="inf">♾️ 無限地圖</button><button class="mc tog" data-ns="small">固定大小（192×192）</button></div>
+    <div class="sub">無限地圖：一直走都有新的地形，每個種子都不一樣</div></div>
     <label>種子（可以不填）<input id="newSeed" maxlength="20" placeholder="隨機"></label>
     <div class="row">
       <button class="mc green" onclick="Menu.createWorld(false)">建立並開始</button>
@@ -145,6 +151,7 @@
       <label>顯示距離 <b id="lDist"></b><input type="range" id="oDist" min="2" max="10"></label>
       <label>畫質 <select id="oQuality"><option value="auto">自動</option><option value="low">低（電腦比較舊選這個）</option><option value="mid">中</option><option value="high">高</option></select></label>
       <label class="chk"><input type="checkbox" id="oFps"> 顯示 FPS</label>
+      <label class="chk"><input type="checkbox" id="oCoords"> 顯示座標和天數</label>
       <label>AI 夥伴伺服器網址（可以不填，填了 ECHO 會用 Gemini 回答）<input id="oAi" placeholder="https://xxx.workers.dev" style="background:#000;color:#fff;border:2px solid #888;padding:5px"></label>
     </div>
     <div class="row"><button class="mc" onclick="Menu.show('mKeys');$('menu').classList.toggle('ingame', !!game)">快捷鍵設定</button><button class="mc green" onclick="Pause.backFromOptions()">完成</button></div>
@@ -191,6 +198,7 @@
 <script src="js/blocks.js"></script>
 <script src="js/items.js"></script>
 <script src="js/world.js"></script>
+<script src="js/world_inf.js"></script>
 <script src="js/gta_world.js"></script>
 <script src="js/models.js"></script>
 <script src="js/entities.js"></script>
@@ -199,10 +207,13 @@
 <script src="js/vehicles.js"></script>
 <script src="js/gta.js"></script>
 <script src="js/modes3.js"></script>
+<script src="js/mobs4.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/net.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/cheats.js"></script>
+<script src="js/gta4.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

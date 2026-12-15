@@ -103,6 +103,7 @@ class World {
     d.divideScalar(len);
     return !this.raycast(a, d, len, id => BINFO[id].opaque);
   }
+  hAt(x, z) { return this.hm[clamp(Math.floor(z), 0, this.SZ - 1) * this.SX + clamp(Math.floor(x), 0, this.SX - 1)]; }
   topY(x, z) { return this.hm[clamp(z | 0, 0, this.SZ - 1) * this.SX + clamp(x | 0, 0, this.SX - 1)]; }
   // 站得住的地面（往下找）
   groundBelow(x, y, z) { for (let yy = Math.floor(y); yy > 0; yy--) if (BINFO[this.get(x, yy - 1, z)].solid) return yy; return -1; }
@@ -386,6 +387,43 @@ function genNether(w, gunMode) {
   placeChest(w, rooms[0][0] + 3, fy + 1, rooms[0][1] - 3, 'fortress', rng, gunMode);
   placeChest(w, rooms[2][0] - 3, fy + 1, rooms[2][1] + 3, 'fortress', rng, gunMode);
   placeChest(w, rooms[3][0] + 3, fy + 1, rooms[3][1] + 3, 'fortress', rng, gunMode);
+  // 豬布林堡壘（黑石做的大城堡，裡面有金磚和寶箱）
+  {
+    const bxc = 32, bzc = 32, R = 13, by = 30, BB = BL.blackstone_bricks, BS = BL.blackstone;
+    const rb = mulberry32(w.seed + 515);
+    // 先挖出一片空地，城堡才看得到
+    for (let z = bzc - R - 5; z <= bzc + R + 5; z++) for (let x = bxc - R - 5; x <= bxc + R + 5; x++) for (let y = by + 1; y <= by + 13; y++) if (w.gget(x, y, z) === BL.netherrack || w.gget(x, y, z) === BL.glowstone) w.g(x, y, z, 0);
+    for (let z = bzc - R; z <= bzc + R; z++) for (let x = bxc - R; x <= bxc + R; x++) {
+      const edge = x === bxc - R || x === bxc + R || z === bzc - R || z === bzc + R;
+      // 地基一路往下
+      for (let y = by - 1; y > 1; y--) { const c = w.gget(x, y, z); if (c === BL.netherrack || c === BL.soul_sand) break; if (edge || (x - bxc) % 6 === 0 && (z - bzc) % 6 === 0) w.g(x, y, z, rb() < 0.25 ? BS : BB); else if (y > by - 3) w.g(x, y, z, BS); }
+      w.g(x, by, z, rb() < 0.08 ? BL.gilded_blackstone : rb() < 0.3 ? BS : BB);
+      for (let y = by + 1; y <= by + 9; y++) {
+        let id = 0;
+        if (edge) id = (y === by + 9 && (x + z) % 2) ? 0 : (rb() < 0.15 ? BS : BB);
+        w.g(x, y, z, id);
+      }
+    }
+    // 門
+    for (let y = by + 1; y <= by + 4; y++) for (let k = -1; k <= 1; k++) { w.g(bxc + k, y, bzc + R, 0); w.g(bxc + R, y, bzc + k, 0); }
+    // 二樓平台
+    for (let z = bzc - R + 1; z < bzc + R; z++) for (let x = bxc - R + 1; x < bxc + R; x++) {
+      const ring = Math.max(Math.abs(x - bxc), Math.abs(z - bzc));
+      if (ring >= 8) w.g(x, by + 5, z, rb() < 0.2 ? BS : BB);
+    }
+    // 樓梯
+    for (let i = 0; i < 5; i++) w.g(bxc - 7 + i, by + 1 + i, bzc - 10, BB), w.g(bxc - 7 + i, by + 1 + i, bzc - 11, BB);
+    // 中間的寶藏室
+    room(w, bxc - 4, by, bzc - 4, 9, 6, 9, () => (rb() < 0.15 ? BL.gilded_blackstone : BB));
+    for (let y = by + 1; y <= by + 3; y++) w.g(bxc, y, bzc + 4, 0);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) w.g(bxc + dx, by + 1, bzc + dz, BL.gold_block);
+    placeChest(w, bxc, by + 1, bzc, 'bastion', rb, gunMode);
+    placeChest(w, bxc - 3, by + 1, bzc - 3, 'bastion', rb, gunMode);
+    placeChest(w, bxc + 10, by + 6, bzc + 10, 'bastion', rb, gunMode);
+    for (const [dx, dz] of [[-3, 3], [3, -3]]) w.g(bxc + dx, by + 4, bzc + dz, BL.glowstone);
+    for (const [dx, dz] of [[-10, -10], [10, -10], [-10, 10], [10, 10]]) w.g(bxc + dx, by + 4, bzc + dz, BL.glowstone);
+    w.info.bastion = { x: bxc + 0.5, y: by + 1, z: bzc + 0.5, r: R };
+  }
   w.info.fortress = { y: fy, rooms: rooms.map(r => [r[0] + 0.5, fy + 2, r[1] + 0.5]), z: fz, x0: fx0, x1: fx1, bx };
 }
 
@@ -443,7 +481,8 @@ function genMenuWorld(w) {
 }
 
 function genOneBlock(w) { w.g(64, 40, 64, BL.grass); w.info.spawn = [64.5, 41, 64.5]; w.info.ob = [64, 40, 64]; w.info.animals = []; }
-function generateWorld(dim, seed, gunMode) {
+function generateWorld(dim, seed, gunMode, inf) {
+  if (dim === 'ow' && inf) return genInfinite(seed, gunMode);
   const w = new World(dim, seed);
   if (dim === 'ow') genOverworld(w, gunMode);
   else if (dim === 'nether') genNether(w, gunMode);
@@ -562,8 +601,7 @@ class Mesher {
     const ox = cx * CS - 1, oy = cy * CS - 1, oz = cz * CS - 1;
     const dimSky = SKY_DIMS.includes(w.dim);
     for (let z = 0; z < 18; z++) for (let x = 0; x < 18; x++) {
-      const wx = clamp(ox + x, 0, w.SX - 1), wz = clamp(oz + z, 0, w.SZ - 1);
-      const h = w.hm[wz * w.SX + wx];
+      const h = w.hAt(ox + x, oz + z);
       for (let y = 0; y < 18; y++) {
         const wy = oy + y;
         sky[(y * 18 + z) * 18 + x] = dimSky ? (wy >= h ? 1 : Math.max(0, 1 - (h - wy) * 0.22)) : 0;
@@ -578,7 +616,7 @@ class Mesher {
       if (!s || !s.size) continue;
       for (const i of s) {
         const [lx, ly, lz] = w.xyz(i);
-        const id = w.data[i];
+        const id = w.get(lx, ly, lz);
         const str = BINFO[id].light, rad = id === B_LAVA ? 6 : R;
         const x0 = Math.max(0, lx - ox - rad), x1 = Math.min(17, lx - ox + rad), y0 = Math.max(0, ly - oy - rad), y1 = Math.min(17, ly - oy + rad), z0 = Math.max(0, lz - oz - rad), z1 = Math.min(17, lz - oz + rad);
         if (x0 > x1 || y0 > y1 || z0 > z1) continue;
@@ -600,7 +638,7 @@ class Mesher {
     // 空區塊直接跳過
     let empty = true;
     const x0 = cx * CS, y0 = cy * CS, z0 = cz * CS;
-    for (let y = y0; y < y0 + CS && empty; y++) for (let z = z0; z < z0 + CS && empty; z++) { const base = (y * w.SZ + z) * w.SX + x0; for (let x = 0; x < CS; x++) if (w.data[base + x]) { empty = false; break; } }
+    for (let y = y0; y < y0 + CS && empty; y++) for (let z = z0; z < z0 + CS && empty; z++) { const base = (y * w.SZ + z) * w.SX + x0; for (let x = 0; x < CS; x++) if (w.get(x0 + x, y, z)) { empty = false; break; } }
     const old = this.meshes.get(k);
     if (old) { for (const m of old) { this.group.remove(m); m.geometry.dispose(); } this.meshes.delete(k); }
     if (empty) return;
@@ -618,7 +656,7 @@ class Mesher {
       else out.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
     };
     for (let y = y0; y < y0 + CS; y++) for (let z = z0; z < z0 + CS; z++) for (let x = x0; x < x0 + CS; x++) {
-      const b = w.data[(y * w.SZ + z) * w.SX + x];
+      const b = w.get(x, y, z);
       if (!b) continue;
       const info = BINFO[b];
       const vary = 0.96 + hash3(x, y, z) * 0.06;
@@ -638,9 +676,9 @@ class Mesher {
       let h = info.h;
       if (info.liquid) h = w.get(x, y + 1, z) === b ? 1 : 0.875;
       let topName = info.tex.top;
-      if (info.key === 'bed' && (w.meta[(y * w.SZ + z) * w.SX + x] & 4)) topName = 'bed_top_head';
+      if (info.key === 'bed' && (w.getMeta(x, y, z) & 4)) topName = 'bed_top_head';
       const out = info.pass === 1 ? T : (info.cutout ? C : O);
-      const dirFront = info.dir && info.tex.front ? DIR_FACE[w.meta[(y * w.SZ + z) * w.SX + x] & 3] : -1;
+      const dirFront = info.dir && info.tex.front ? DIR_FACE[w.getMeta(x, y, z) & 3] : -1;
       const inset = info.render === 'cactus' ? 1 / 16 : 0;
       for (let f = 0; f < 6; f++) {
         const F = FACES[f];

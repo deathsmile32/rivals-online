@@ -94,7 +94,7 @@ const MOBS = {
   creeper: { zh: '苦力怕', hp: 20, hw: 0.3, h: 1.7, speed: 2.3, hostile: 1, ai: 'creeper', drops: [['gunpowder', 0, 2]], snd: 'fuse' },
   spider: { zh: '蜘蛛', hp: 16, hw: 0.65, h: 0.9, speed: 3.3, hostile: 2, dmg: 2, ai: 'melee', climb: true, drops: [['string', 0, 2]] },
   enderman: { zh: '終界使者', hp: 40, hw: 0.3, h: 2.9, speed: 3.6, hostile: 3, dmg: 7, ai: 'enderman', drops: [['ender_pearl', 1, 1, 0.7]], snd: 'enderman' },
-  blaze: { zh: '烈焰使者', hp: 20, hw: 0.35, h: 1.8, speed: 2.6, hostile: 1, dmg: 5, ai: 'blaze', fly: true, drops: [['blaze_rod', 1, 1, 0.75]], fireImmune: true },
+  blaze: { zh: '烈焰使者', hp: 16, hw: 0.35, h: 1.8, speed: 2.2, hostile: 1, dmg: 3, ai: 'blaze', fly: true, drops: [['blaze_rod', 1, 1, 0.75]], fireImmune: true },
   pig: { zh: '豬', hp: 10, hw: 0.45, h: 0.9, speed: 1.6, ai: 'passive', drops: [['porkchop', 1, 3]], snd: 'pig' },
   cow: { zh: '牛', hp: 10, hw: 0.45, h: 1.4, speed: 1.4, ai: 'passive', drops: [['beef', 1, 3], ['leather', 0, 2]], snd: 'cow' },
   sheep: { zh: '羊', hp: 8, hw: 0.45, h: 1.3, speed: 1.5, ai: 'passive', drops: [['wool', 1, 1], ['mutton', 1, 2]], snd: 'sheep' },

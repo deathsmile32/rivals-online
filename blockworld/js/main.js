@@ -279,8 +279,10 @@ $('hotbar').addEventListener('click', e => { const s = e.target.closest('.slot')
 // 選單按鈕
 document.querySelectorAll('[data-nm]').forEach(b => b.onclick = () => { Menu.newMode = b.dataset.nm; Menu.renderCreate(); });
 document.querySelectorAll('[data-nd]').forEach(b => b.onclick = () => { Menu.newDiff = b.dataset.nd; Menu.renderCreate(); });
+document.querySelectorAll('[data-ns]').forEach(b => b.onclick = () => { Menu.newSize = b.dataset.ns; Menu.renderCreate(); });
 for (const [id, k, f] of [['oSens', 'sens', v => +v], ['oVol', 'vol', v => +v], ['oBright', 'bright', v => +v], ['oFov', 'fov', v => +v], ['oDist', 'dist', v => +v]]) $(id).oninput = e => Menu.setOpt(k, f(e.target.value));
 $('oFps').onchange = e => Menu.setOpt('fps', e.target.checked);
+$('oCoords').onchange = e => Menu.setOpt('coords', e.target.checked);
 $('oAi').onchange = e => Menu.setOpt('aiUrl', e.target.value.trim());
 $('oQuality').onchange = e => Menu.setOpt('quality', e.target.value);
 $('pname').value = lsGet('bwd_name', '');

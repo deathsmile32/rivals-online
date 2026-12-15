@@ -1,6 +1,6 @@
 'use strict';
 // ===================== GTA 模式：城市地圖 =====================
-DIM_SIZE.gta = [256, 64, 256];
+DIM_SIZE.gta = [384, 64, 384];
 DIM_ZH.gta = '城市';
 const CITY_G = 16; // 地面高度（站的位置）
 // 道路：ax 'x' = 沿著 x 方向（z 固定在 c），'z' = 沿著 z 方向（x 固定在 c）
@@ -14,6 +14,10 @@ const CITY_ROADS = [];
   CITY_ROADS.push({ ax: 'z', c: 90, a: 150, b: 196 }, { ax: 'x', c: 196, a: 20, b: 150 });
   CITY_ROADS.push({ ax: 'x', c: 72, a: 194, b: 226 }, { ax: 'x', c: 124, a: 194, b: 226 }, { ax: 'z', c: 226, a: 20, b: 180 });
   CITY_ROADS.push({ ax: 'x', c: 20, a: 194, b: 226 });
+  // 第四版：東邊新市區、郊區、往國際機場的公路
+  for (const x of [252, 278, 304, 330]) CITY_ROADS.push({ ax: 'z', c: x, a: 20, b: 150 });
+  for (const z of [20, 46, 72, 98, 124, 150]) CITY_ROADS.push({ ax: 'x', c: z, a: 226, b: 330 });
+  CITY_ROADS.push({ ax: 'z', c: 226, a: 180, b: 280 }, { ax: 'x', c: 176, a: 226, b: 340 }, { ax: 'x', c: 280, a: 160, b: 340 }, { ax: 'z', c: 170, a: 196, b: 280 }, { ax: 'x', c: 196, a: 150, b: 170 });
 })();
 function roadAt(x, z) {
   for (const r of CITY_ROADS) {
@@ -44,10 +48,10 @@ function genGTA(w) {
     for (let y = 1; y < G - 3; y++) S(x, y, z, BL.stone);
     S(x, G - 3, z, BL.dirt); S(x, G - 2, z, BL.dirt);
     let top = BL.grass;
-    if (x >= 232) top = BL.sand;
+    if (x >= 352) top = BL.sand;
     S(x, G - 1, z, top);
-    if (x >= 240) { // 海
-      const depth = Math.min(8, Math.floor((x - 238) / 2));
+    if (x >= 360) { // 海
+      const depth = Math.min(8, Math.floor((x - 358) / 2));
       for (let y = G - 1 - depth; y < G; y++) S(x, y, z, y === G - 1 - depth ? BL.sand : B_WATER);
     }
   }
@@ -97,14 +101,23 @@ function genGTA(w) {
   }
   function tree(x, z) { oakTree(w, x, G, z, rng, rng() < 0.3); }
   // 城市街區
-  const VX = [64, 90, 116, 142, 168, 194], HZ = [20, 46, 72, 98, 124, 150];
+  const VX = [64, 90, 116, 142, 168, 194, 226, 252, 278, 304, 330], HZ = [20, 46, 72, 98, 124, 150];
   const special = {
+    '7,2': 'school', '8,1': 'mall', '9,3': 'park', '7,4': 'stadium', '6,0': 'park', '5,0': 'skip', '5,1': 'skip', '5,2': 'skip', '5,3': 'skip', '5,4': 'skip',
     '2,2': 'plaza', '1,1': 'gun', '3,1': 'clothes', '2,0': 'hospital', '4,3': 'police', '0,3': 'dealer', '3,3': 'estate', '4,0': 'park', '1,4': 'park',
   };
   for (let i = 0; i < VX.length - 1; i++) for (let j = 0; j < HZ.length - 1; j++) {
     const x0 = VX[i] + 7, x1 = VX[i + 1] - 7, z0 = HZ[j] + 7, z1 = HZ[j + 1] - 7;
     const kind = special[i + ',' + j];
+    if (kind === 'skip') continue;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (kind === 'stadium') {
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const e = x === x0 || x === x1 || z === z0 || z === z1; S(x, G - 1, z, e ? BL.road_white : (Math.floor((x - x0) / 2) % 2 ? BL.grass : BL.grass)); if (e) for (let y = G; y < G + 4; y++) S(x, y, z, (y - G) % 2 ? BL.white_concrete : BL.red_concrete); }
+      for (let y = G; y < G + 3; y++) for (let x = Math.floor(cx) - 1; x <= Math.floor(cx) + 1; x++) S(x, y, z1, 0);
+      for (const zz of [z0 + 2, z1 - 2]) for (let x = Math.floor(cx) - 2; x <= Math.floor(cx) + 2; x++) for (let y = G; y < G + 3; y++) S(x, y, zz, (x === Math.floor(cx) - 2 || x === Math.floor(cx) + 2 || y === G + 2) ? BL.white_concrete : 0);
+      info.parks.push([cx, cz]);
+      continue;
+    }
     const doorZ = z1, mx = Math.floor(cx);
     const shopPos = [cx + 0.5, G, z1 + 3.5];
     if (kind === 'plaza' || kind === 'park') {
@@ -120,9 +133,9 @@ function genGTA(w) {
       info.dealerSpot = [cx + 0.5, G, z1 - 2, 0];
       continue;
     }
-    const mat = { gun: BL.bricks, clothes: BL.white_concrete, hospital: BL.white_concrete, police: BL.blue_concrete, estate: BL.white_concrete }[kind] || MATS[Math.floor(rng() * MATS.length)];
-    const dist = Math.hypot(cx - 129, cz - 85);
-    let h = kind ? (kind === 'hospital' ? 14 : kind === 'police' ? 10 : 7) : Math.floor(8 + Math.max(0, 1 - dist / 90) * 26 * (0.4 + rng() * 0.6));
+    const mat = { school: BL.red_concrete, mall: BL.blue_concrete, gun: BL.bricks, clothes: BL.white_concrete, hospital: BL.white_concrete, police: BL.blue_concrete, estate: BL.white_concrete }[kind] || MATS[Math.floor(rng() * MATS.length)];
+    const dist = Math.min(Math.hypot(cx - 129, cz - 85), Math.hypot(cx - 290, cz - 85) * 1.3);
+    let h = kind ? (kind === 'hospital' ? 14 : kind === 'police' ? 10 : kind === 'school' ? 11 : kind === 'mall' ? 9 : 7) : Math.floor(8 + Math.max(0, 1 - dist / 90) * 26 * (0.4 + rng() * 0.6));
     building(x0, z0, x1, z1, h, mat, [mx, doorZ, 'x']);
     if (kind === 'hospital') {
       for (let y = G + 6; y < G + 11; y++) S(mx, y, z1, BL.red_concrete);
@@ -130,7 +143,8 @@ function genGTA(w) {
       info.hospital = [cx + 0.5, G, z1 + 3.5];
     }
     if (kind === 'police') { info.policeStation = [cx + 0.5, G, z1 + 3.5]; for (let k = 0; k < 2; k++) info.cars.push(['police', x0 + 2 + k * 5, G, z1 + 4.5, Math.PI / 2]); }
-    if (kind === 'gun' || kind === 'clothes' || kind === 'estate') info.shops.push({ type: kind, x: shopPos[0], y: G, z: shopPos[2] });
+    if (kind === 'gun' || kind === 'clothes' || kind === 'estate' || kind === 'school' || kind === 'mall') info.shops.push({ type: kind, x: shopPos[0], y: G, z: shopPos[2] });
+    if (kind === 'school') { for (let x = mx - 3; x <= mx + 3; x++) S(x, G + 8, z1, BL.white_concrete); S(mx, G + 9, z1, BL.gold_block); }
   }
   // ---- 郊區房子 ----
   const houseLots = [];
@@ -153,7 +167,7 @@ function genGTA(w) {
   }
   // 頂級豪宅（海邊）
   {
-    const hx = 232, hz = 150;
+    const hx = 352, hz = 200;
     building(hx, hz, hx + 10, hz + 12, 9, BL.white_concrete, [hx, hz + 5, 'z']);
     info.houses.push({ id: hid++, x: hx - 1.5, y: G, z: hz + 6.5, price: 120000, name: '海邊豪宅' });
   }
@@ -178,8 +192,48 @@ function genGTA(w) {
   for (let z = 230; z <= 238; z++) for (let x = 120; x <= 128; x++) S(x, G - 1, z, (x === 120 || x === 128 || z === 230 || z === 238) ? BL.road_white : BL.helipad);
   info.airport = { plane: [AX0 + 14, G, RZ, -Math.PI / 2], heli: [124.5, G, 234.5, 0], hangar: [39, G, 238, Math.PI / 2] };
   info.shops.push({ type: 'airport', x: 86.5, y: G, z: 227.5 });
+  // ---- 東南郊區（第四版） ----
+  for (const hx of [236, 262, 288, 314]) for (const up of [true, false]) {
+    const hz = up ? 160 : 184;
+    if (!free(hx - 1, hz - 1, hx + 8, hz + 8)) continue;
+    const wall = rng() < 0.5 ? BL.birch_planks : BL.bricks;
+    for (let y = G; y < G + 4; y++) for (let z = hz; z <= hz + 6; z++) for (let x = hx; x <= hx + 6; x++) { const edge = x === hx || x === hx + 6 || z === hz || z === hz + 6; S(x, y, z, edge ? ((y === G + 1 || y === G + 2) && (x === hx + 2 || x === hx + 4) ? BL.glass : wall) : 0); }
+    for (let k = 0; k < 4; k++) for (let z = hz - 1 + k; z <= hz + 7 - k; z++) for (let x = hx - 1 + k; x <= hx + 7 - k; x++) if (k === 3 || x === hx - 1 + k || x === hx + 7 - k || z === hz - 1 + k || z === hz + 7 - k) S(x, G + 4 + k, z, BL.roof);
+    const front = up ? hz + 6 : hz;
+    for (let y = G; y < G + 2; y++) S(hx + 3, y, front, 0);
+    S(hx + 3, G + 2, hz + 3, BL.glowstone);
+    info.houses.push({ id: hid++, x: hx + 3.5, y: G, z: up ? hz + 8.5 : hz - 1.5, price: 30000 + Math.floor(rng() * 5) * 5000, name: '新市區住宅 ' + (hid - 9) });
+  }
+  // ---- 國際機場（第四版，波音 747） ----
+  {
+    const X0 = 20, X1 = 350, Z0 = 288, Z1 = 380, RZ2 = 340;
+    for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) S(x, G - 1, z, BL.concrete);
+    for (let x = X0 + 6; x <= X1 - 6; x++) for (let o = -10; o <= 10; o++) {
+      let id = BL.asphalt;
+      if (Math.abs(o) === 10) id = BL.road_white;
+      if (o === 0 && x % 10 < 5) id = BL.road_white;
+      if ((x < X0 + 18 || x > X1 - 18) && Math.abs(o) % 3 === 0 && Math.abs(o) < 9) id = BL.road_white;
+      S(x, G - 1, RZ2 + o, id);
+    }
+    // 滑行道
+    for (let x = 60; x <= 330; x++) for (let o = -3; o <= 3; o++) S(x, G - 1, 316 + o, o === 0 ? BL.road_line : BL.asphalt);
+    // 航廈
+    building(140, 290, 236, 304, 10, BL.glass, null);
+    for (let y = G; y < G + 4; y++) for (let x = 182; x <= 192; x++) S(x, y, 290, 0);
+    for (let x = 140; x <= 236; x++) S(x, G + 10, 297, BL.white_concrete);
+    // 空橋
+    for (const bx of [170, 210]) for (let z = 305; z <= 310; z++) for (let x = bx - 1; x <= bx + 1; x++) for (let y = G + 3; y <= G + 5; y++) S(x, y, z, (x === bx && y === G + 4) ? 0 : BL.white_concrete);
+    // 大機庫
+    building(40, 290, 110, 312, 14, BL.metal, null, { noWin: true });
+    for (let y = G; y < G + 12; y++) for (let x = 44; x <= 106; x++) S(x, y, 312, 0);
+    // 塔台
+    for (let y = G; y < G + 30; y++) for (let z = 292; z <= 294; z++) for (let x = 260; x <= 262; x++) S(x, y, z, (x === 261 && z === 293) ? 0 : BL.white_concrete);
+    for (let z = 289; z <= 297; z++) for (let x = 257; x <= 265; x++) { S(x, G + 30, z, BL.glass); S(x, G + 33, z, BL.roof); for (let y = G + 31; y < G + 33; y++) S(x, y, z, (x === 257 || x === 265 || z === 289 || z === 297) ? BL.glass : 0); }
+    info.airport.jumbo = [210.5, G, 322, Math.PI / 2];
+    info.shops.push({ type: 'airport', x: 187.5, y: G, z: 287.5 });
+  }
   // ---- 停在路邊的車 ----
-  for (let k = 0; k < 26; k++) {
+  for (let k = 0; k < 40; k++) {
     const r = CITY_ROADS[Math.floor(rng() * CITY_ROADS.length)];
     const t = r.a + 8 + Math.floor(rng() * (r.b - r.a - 16)), side = rng() < 0.5 ? -1 : 1;
     const x = r.ax === 'x' ? t : r.c + side * 3.3, z = r.ax === 'x' ? r.c + side * 3.3 : t;
@@ -189,9 +243,9 @@ function genGTA(w) {
     info.cars.push([types[Math.floor(rng() * types.length)], x + 0.5, G, z + 0.5, yaw]);
   }
   // 海灘的樹
-  for (let k = 0; k < 14; k++) { const x = 233 + Math.floor(rng() * 5), z = 10 + Math.floor(rng() * 230); if (w.gget(x, G - 1, z) === BL.sand && !roadAt(x, z)) oakTree(w, x, G, z, rng, false); }
+  for (let k = 0; k < 20; k++) { const x = 353 + Math.floor(rng() * 5), z = 10 + Math.floor(rng() * 270); if (w.gget(x, G - 1, z) === BL.sand && !roadAt(x, z)) oakTree(w, x, G, z, rng, false); }
   // 郊外的樹
-  for (let k = 0; k < 120; k++) { const x = 4 + Math.floor(rng() * 248), z = 4 + Math.floor(rng() * 248); if (w.gget(x, G - 1, z) === BL.grass && w.gget(x, G, z) === 0 && free(x - 2, z - 2, x + 2, z + 2)) { if (rng() < 0.5) tree(x, z); else S(x, G, z, BL.tall_grass); } }
+  for (let k = 0; k < 220; k++) { const x = 4 + Math.floor(rng() * 376), z = 4 + Math.floor(rng() * 376); if (w.gget(x, G - 1, z) === BL.grass && w.gget(x, G, z) === 0 && free(x - 2, z - 2, x + 2, z + 2)) { if (rng() < 0.5) tree(x, z); else S(x, G, z, BL.tall_grass); } }
   info.spawn = info.hospital ? info.hospital.slice() : [129, G, 85];
   info.animals = [];
 }

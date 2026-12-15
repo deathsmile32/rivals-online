@@ -312,10 +312,10 @@ Object.assign(Game.prototype, {
         m.vel.y += ((ty - m.pos.y) * 1.5 - m.vel.y) * Math.min(1, 3 * dt);
         if (m.cool <= 0 && dist < 22) {
           m.burst = (m.burst || 0) + 1;
-          m.cool = m.burst % 3 === 0 ? 4 : 0.35;
-          const o = new THREE.Vector3(m.pos.x, m.pos.y + 1.4, m.pos.z), v = T.center().sub(o).normalize().multiplyScalar(13);
-          v.x += (Math.random() - 0.5) * 1.5; v.y += (Math.random() - 0.5) * 1.5; v.z += (Math.random() - 0.5) * 1.5;
-          const pr = new Proj('fireball', m.dim, o.addScaledVector(v.clone().normalize(), 0.7), v, m.id); pr.dmg = 5 * diff; pr.ownerName = '烈焰使者';
+          m.cool = m.burst % 3 === 0 ? 5.5 : 0.7;
+          const o = new THREE.Vector3(m.pos.x, m.pos.y + 1.4, m.pos.z), v = T.center().sub(o).normalize().multiplyScalar(10);
+          v.x += (Math.random() - 0.5) * 2.4; v.y += (Math.random() - 0.5) * 2.4; v.z += (Math.random() - 0.5) * 2.4;
+          const pr = new Proj('fireball', m.dim, o.addScaledVector(v.clone().normalize(), 0.7), v, m.id); pr.dmg = 3 * diff; pr.ownerName = '烈焰使者';
           this.addProj(pr); this.broadcastFx({ k: 'snd', s: 'fire', p: [m.pos.x, m.pos.y, m.pos.z], d: m.dim });
         }
       }
@@ -390,7 +390,7 @@ Object.assign(Game.prototype, {
       } else if (dim === 'nether') {
         const F = w.info.fortress;
         let blazes = 0; for (const [, m] of this.mobs) if (m.dim === dim && m.type === 'blaze') blazes++;
-        if (F && blazes < 6) {
+        if (F && blazes < 3 && Math.random() < 0.35) {
           const room = F.rooms[Math.floor(Math.random() * F.rooms.length)];
           if (ps.some(p => Math.hypot(p.pos.x - room[0], p.pos.z - room[2]) < 60 && Math.hypot(p.pos.x - room[0], p.pos.z - room[2]) > 6)) {
             const b = this.spawnMob('blaze', dim, room[0] + (Math.random() - 0.5) * 4, room[1] + 1, room[2] + (Math.random() - 0.5) * 4); b.home = room[1] + 2;
@@ -734,8 +734,9 @@ Object.assign(Game.prototype, {
     }
     const w = this.getWorld(to);
     let mx, mz;
-    if (to === 'nether') { mx = Math.round(w.SX / 2 + (x - 96) / 3); mz = Math.round(w.SZ / 2 + (z - 96) / 3); }
-    else { mx = Math.round(96 + (x - 64) * 3); mz = Math.round(96 + (z - 64) * 3); }
+    const oc = this.getWorld('ow').SX / 2;
+    if (to === 'nether') { mx = Math.round(w.SX / 2 + (x - oc) / 3); mz = Math.round(w.SZ / 2 + (z - oc) / 3); }
+    else { mx = Math.round(oc + (x - 64) * 3); mz = Math.round(oc + (z - 64) * 3); }
     mx = clamp(mx, 8, w.SX - 10); mz = clamp(mz, 8, w.SZ - 10);
     // 附近已經有傳送門就用那個
     for (const L of this.info.links) { const b = L[to]; if (b && Math.abs(b[0] - mx) < 12 && Math.abs(b[2] - mz) < 12) { const link = {}; link[from] = [x, y, z]; link[to] = b; this.info.links.push(link); return b; } }

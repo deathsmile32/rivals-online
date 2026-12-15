@@ -104,7 +104,7 @@ const KEY_ACTIONS = [
   ['inv', '物品欄／商店', 'KeyE'], ['enter', '上車／下車', 'KeyF'], ['drop', '丟出物品', 'KeyQ'], ['reload', '換彈', 'KeyR'], ['firemode', '切換射擊模式', 'KeyB'],
   ['view', '切換第一／第三人稱', 'KeyV'], ['chat', '聊天', 'KeyT'], ['debug', '座標資訊', 'F3'], ['pause', '暫停', 'Escape'],
 ];
-const DEFAULT_SET = { sens: 50, vol: 60, bright: 50, fov: 75, dist: 5, quality: 'auto', fps: false, keys: {} };
+const DEFAULT_SET = { sens: 50, vol: 60, bright: 50, fov: 75, dist: 5, quality: 'auto', fps: false, coords: true, keys: {} };
 const SET = Object.assign({}, DEFAULT_SET, lsGet('bwd_settings', {}));
 SET.keys = Object.assign({}, SET.keys);
 function keyOf(a) { if (SET.keys[a]) return SET.keys[a]; const d = KEY_ACTIONS.find(k => k[0] === a); return d ? d[2] : ''; }

@@ -9,7 +9,7 @@ const BLOCK_CAT = {
   coal_ore: 'build', iron_ore: 'build', gold_ore: 'build', redstone_ore: 'build', diamond_ore: 'build', obsidian: 'build', crafting_table: 'deco', furnace: 'deco', chest: 'deco',
   torch: 'deco', tnt: 'deco', cactus: 'deco', snowy_grass: 'build', snow: 'build', ice: 'build', stone_bricks: 'build', mossy_stone_bricks: 'build',
   end_portal_frame: 'deco', netherrack: 'build', nether_bricks: 'build', soul_sand: 'build', glowstone: 'build', nether_quartz_ore: 'build', end_stone: 'build',
-  asphalt: 'build', sidewalk: 'build', concrete: 'build', white_concrete: 'build', red_concrete: 'build', blue_concrete: 'build', bricks: 'build', roof: 'build', metal: 'build', lamp: 'deco',
+  blackstone: 'build', blackstone_bricks: 'build', gilded_blackstone: 'build', asphalt: 'build', sidewalk: 'build', concrete: 'build', white_concrete: 'build', red_concrete: 'build', blue_concrete: 'build', bricks: 'build', roof: 'build', metal: 'build', lamp: 'deco',
   wool: 'build', iron_block: 'build', gold_block: 'build', diamond_block: 'build', steel_block: 'build', smithing_table: 'deco', bed: 'deco', tall_grass: 'deco', poppy: 'deco', dandelion: 'deco', dead_bush: 'deco', dragon_egg: 'deco',
 };
 for (const k in BLOCK_CAT) defI(k, BINFO[BL[k]].zh, { block: BL[k], cat: BLOCK_CAT[k], stack: k === 'bed' ? 1 : 64 });
@@ -229,6 +229,7 @@ function rollLoot(kind, rng, gunMode) {
   const pool = {
     dungeon: [['bread', 1, 3], ['iron_ingot', 1, 5], ['gold_ingot', 1, 3], ['gunpowder', 1, 4], ['string', 1, 4], ['bone', 1, 5], ['rotten_flesh', 1, 6], ['apple', 1, 3], ['coal', 2, 8], ['diamond', 1, 2], ['golden_apple', 1, 1], ['iron_pickaxe', 1, 1]],
     stronghold: [['ender_pearl', 1, 3], ['iron_ingot', 1, 5], ['gold_ingot', 1, 3], ['apple', 1, 3], ['iron_sword', 1, 1], ['iron_chestplate', 1, 1], ['diamond', 1, 3], ['golden_apple', 1, 1]],
+    bastion: [['gold_ingot', 3, 9], ['gold_block', 1, 2], ['golden_apple', 1, 1], ['diamond', 1, 3], ['iron_ingot', 2, 6], ['golden_chestplate', 1, 1], ['golden_helmet', 1, 1], ['ender_pearl', 1, 2], ['obsidian', 2, 5], ['arrow', 4, 12]],
     fortress: [['gold_ingot', 1, 4], ['iron_ingot', 1, 5], ['diamond', 1, 3], ['obsidian', 2, 4], ['flint_and_steel', 1, 1], ['golden_chestplate', 1, 1]],
   }[kind] || [];
   const n = 4 + Math.floor(rng() * 4);

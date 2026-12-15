@@ -6,7 +6,7 @@ const Saves = {
   write(l) { lsSet('bwd_worlds', l); },
   create(o) {
     const id = Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
-    const meta = { id, name: o.name || '新的世界', mode: o.mode || 'survival', diff: o.diff || 'normal', gun: !!o.gun, gta: !!o.gta || o.kind === 'life', kind: o.kind || '', seed: o.seed != null && o.seed !== '' ? strSeed(o.seed) : Math.floor(Math.random() * 2e9), created: Date.now(), played: Date.now(), cheats: o.mode === 'creative' };
+    const meta = { id, name: o.name || '新的世界', mode: o.mode || 'survival', diff: o.diff || 'normal', gun: !!o.gun, gta: !!o.gta || o.kind === 'life', kind: o.kind || '', seed: o.seed != null && o.seed !== '' ? strSeed(o.seed) : Math.floor(Math.random() * 2e9), created: Date.now(), played: Date.now(), cheats: o.mode === 'creative', inf: !!o.inf };
     const l = this.list(); l.unshift(meta); this.write(l);
     return meta;
   },
@@ -48,7 +48,7 @@ const Menu = {
     if (!l.length) h = '<div class="empty">還沒有世界，按下面的「建立新世界」</div>';
     for (const w of l) {
       const d = new Date(w.played);
-      h += `<div class="world"><div class="wicon">${{ life: '🏡', horror: '👻', ai: '🤖', oneblock: '🟫' }[w.kind] || (w.gta ? '🚗' : w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️')}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
+      h += `<div class="world"><div class="wicon">${{ life: '🏡', horror: '👻', ai: '🤖', oneblock: '🟫' }[w.kind] || (w.gta ? '🚗' : w.gun ? '🔫' : w.mode === 'creative' ? '🧱' : w.mode === 'hardcore' ? '💀' : '⛏️')}</div><div class="winfo"><b>${escapeHtml(w.name)}</b><span>${MODE_NAME[w.mode]}・${DIFF_ZH[w.diff]}・${w.inf ? '♾️ 無限・' : ''}${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}</span></div>
         <div class="wbtn"><button class="mc green" onclick="Menu.playWorld('${w.id}')">開始</button><button class="mc blue" onclick="Menu.hostWorld('${w.id}')">開房間</button><button class="mc red sm" onclick="Menu.delWorld('${w.id}')">🗑</button></div></div>`;
     }
     $('worldList').innerHTML = h;
@@ -62,19 +62,21 @@ const Menu = {
   },
   openCreate() {
     $('newName').value = { gun: '槍戰世界', gta: '方塊城市', life: '我的人生', horror: '迷霧世界', ai: 'ECHO 的世界', oneblock: 'OneBlock' }[this.kind] || '新的世界'; $('newSeed').value = '';
-    this.newMode = 'survival'; this.newDiff = 'normal';
+    this.newMode = 'survival'; this.newDiff = 'normal'; this.newSize = 'inf';
     this.renderCreate();
     this.show('mCreate');
   },
   renderCreate() {
     document.querySelectorAll('[data-nm]').forEach(b => b.classList.toggle('on', b.dataset.nm === this.newMode));
     document.querySelectorAll('[data-nd]').forEach(b => b.classList.toggle('on', b.dataset.nd === this.newDiff));
+    document.querySelectorAll('[data-ns]').forEach(b => b.classList.toggle('on', b.dataset.ns === this.newSize));
+    $('sizeRow').style.display = ['gta', 'life', 'oneblock'].includes(this.kind) ? 'none' : '';
     $('modeHint').textContent = { survival: '會餓、會受傷，要收集資源才能做東西', creative: '可以飛、方塊無限，不會受傷', hardcore: '跟生存一樣，但是死掉時如果沒有床，世界就會被刪除' }[this.newMode];
     $('createTitle').textContent = ({ gun: '建立槍戰世界', gta: '建立 GTA 城市' }[this.kind] || (KIND_ZH[this.kind] ? '建立' + KIND_ZH[this.kind] + '世界' : '')) || '建立新世界';
     document.querySelector('[data-nm=hardcore]').style.display = this.kind === 'gta' || this.kind === 'life' ? 'none' : '';
   },
   createWorld(host) {
-    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.kind === 'gun', gta: this.kind === 'gta', kind: ['life', 'horror', 'ai', 'oneblock'].includes(this.kind) ? this.kind : '', seed: $('newSeed').value.trim() });
+    const meta = Saves.create({ name: $('newName').value.trim().slice(0, 24) || '新的世界', mode: this.newMode, diff: this.newDiff, gun: this.kind === 'gun', gta: this.kind === 'gta', kind: ['life', 'horror', 'ai', 'oneblock'].includes(this.kind) ? this.kind : '', seed: $('newSeed').value.trim(), inf: this.newSize === 'inf' && !['gta', 'life', 'oneblock'].includes(this.kind) });
     if (host) this.hostWorld(meta.id); else this.playWorld(meta.id);
   },
   async loadSave(id) { const s = await Store.get('w_' + id); return s || {}; },
@@ -112,6 +114,7 @@ const Menu = {
   renderOptions() {
     const S = SET;
     $('oAi').value = S.aiUrl || '';
+    $('oCoords').checked = S.coords !== false;
     $('oSens').value = S.sens; $('oVol').value = S.vol; $('oBright').value = S.bright; $('oFov').value = S.fov; $('oDist').value = S.dist; $('oFps').checked = !!S.fps; $('oQuality').value = S.quality;
     this.optLabels();
   },

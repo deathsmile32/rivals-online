@@ -295,6 +295,9 @@ function metalTile(base, gem) {
 }
 addTile('iron_block', metalTile([220, 220, 220], false));
 addTile('gold_block', metalTile([246, 208, 60], false));
+addTile('blackstone', noiseTile([44, 38, 46], 0.3, [[0.08, [70, 62, 74]]]));
+addTile('blackstone_bricks', brickStone([52, 46, 58]));
+addTile('gilded_blackstone', noiseTile([44, 38, 46], 0.3, [[0.16, [240, 190, 50]]]));
 addTile('diamond_block', metalTile([96, 222, 214], true));
 addTile('steel_block', metalTile([110, 118, 130], false));
 addTile('smithing_top', (put, r) => each((x, y) => { let c = mulC([60, 60, 72], 0.85 + r() * 0.2); if (x === 0 || y === 0 || x === 15 || y === 15) c = [36, 36, 44]; if (y >= 6 && y <= 9) c = mulC([90, 90, 104], 0.95); put(x, y, c); }));
@@ -321,12 +324,31 @@ addTile('roof', noiseTile([70, 72, 78], 0.12));
 addTile('metal', (put, r) => each((x, y) => put(x, y, mulC([160, 166, 172], (x % 4 === 0 ? 0.8 : 1) * (0.93 + r() * 0.08)))));
 addTile('lamp', (put, r) => each((x, y) => { const e = x === 0 || y === 0 || x === 15 || y === 15; put(x, y, e ? [60, 60, 64] : mulC([255, 240, 190], 0.92 + r() * 0.08)); }));
 addTile('helipad', (put, r) => each((x, y) => { const H = (x >= 4 && x <= 5 || x >= 10 && x <= 11) && y >= 3 && y <= 12 || (y >= 7 && y <= 8 && x >= 4 && x <= 11); put(x, y, H ? [210, 40, 40] : mulC([226, 228, 230], 0.95 + r() * 0.05)); }));
+// 挖掘裂痕：先算好一整組裂縫，每一階段多露出一些（跟原版一樣越挖越碎）
+const CRACK_ORDER = (() => {
+  const rr = mulberry32(4242), order = new Map();
+  let t = 0;
+  const walk = (x, y, dx, dy, len, depth) => {
+    for (let k = 0; k < len; k++) {
+      if (rr() < 0.22) { const nd = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]][Math.floor(rr() * 8)]; if (nd[0] !== -dx || nd[1] !== -dy) { dx = nd[0]; dy = nd[1]; } }
+      x += dx; y += dy;
+      if (x < 0 || y < 0 || x > 15 || y > 15) return;
+      const key = y * 16 + x;
+      if (!order.has(key)) order.set(key, t++);
+      if (depth < 1 && rr() < 0.1) walk(x, y, dy || 1, -dx || 1, 2 + Math.floor(rr() * 4), depth + 1);
+    }
+  };
+  const starts = [[7, 7, 1, 0], [8, 8, -1, 0], [7, 8, 0, 1], [8, 7, 0, -1], [7, 7, 1, -1], [8, 8, -1, 1]];
+  for (const [x, y, dx, dy] of starts) walk(x, y, dx, dy, 3 + Math.floor(rr() * 2), 0);
+  for (const [x, y, dx, dy] of starts) walk(x + dx * 3, y + dy * 3, dx, dy, 4 + Math.floor(rr() * 3), 0);
+  return { order, total: t };
+})();
 for (let s = 0; s < 10; s++) addTile('crack' + s, (put, r) => {
-  const rr = mulberry32(77);
-  const n = 3 + s * 3;
-  for (let i = 0; i < n; i++) {
-    let x = 7.5, y = 7.5; const a = rr() * TAU; const len = 2 + s * 0.7 + rr() * 2;
-    for (let k = 0; k < len; k++) { x += Math.cos(a + (rr() - 0.5)); y += Math.sin(a + (rr() - 0.5)); put(x, y, [0, 0, 0], 0.75); }
+  const lim = CRACK_ORDER.total * (s + 1) / 10;
+  for (const [key, t] of CRACK_ORDER.order) {
+    if (t >= lim) continue;
+    const x = key % 16, y = Math.floor(key / 16);
+    put(x, y, [18, 18, 18], 0.82);
   }
 });
 

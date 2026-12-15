@@ -291,7 +291,7 @@ body.touch #gtahud{top:88px;left:8px;right:auto;text-align:left}body.touch #mini
 body.touch #vehhud{bottom:auto;top:44px;right:auto;left:126px;min-width:120px;padding:3px 8px}body.touch #vehhud .spd{font-size:22px}
 
 /* ---------- 第三版 ---------- */
-#modeinfo{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.45);padding:4px 10px;font-size:14px;display:none;max-width:60vw}
+#modeinfo{position:absolute;left:10px;top:36px;background:rgba(0,0,0,.45);padding:4px 10px;font-size:14px;display:none;max-width:60vw}
 .needs3{display:flex;gap:10px;margin-top:3px;flex-wrap:wrap}
 .needs3 span{display:flex;align-items:center;gap:4px;font-size:12px}
 .needs3 i{display:inline-block;width:60px;height:7px;background:#222;border:1px solid #000}
@@ -306,3 +306,27 @@ body.touch #vehhud{bottom:auto;top:44px;right:auto;left:126px;min-width:120px;pa
 .opts3{display:grid;grid-template-columns:repeat(3,56px);gap:6px}
 .opts3 .slot{width:56px!important;height:56px!important;cursor:pointer}
 body.touch #modeinfo{top:auto;bottom:100px;font-size:12px}
+#panel .slot{touch-action:none}
+
+#coords{position:absolute;left:10px;top:8px;background:rgba(0,0,0,.4);padding:3px 9px;font-size:13px;display:none;white-space:nowrap}
+#pauseOpt .cheatbox{max-width:560px}
+.cheats{display:flex;flex-direction:column;gap:6px;text-align:left;margin:8px 0}
+.cheats small{color:#bbb;margin-left:6px}
+.cbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+body.touch #coords{top:4px;left:50%;transform:translateX(-50%);font-size:11px}
+#pauseOpt{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:31;overflow:auto}
+.cbtns .mc{width:auto!important}
+.cheatbox .chk{color:#fff}
+
+#goal{position:absolute;left:10px;top:92px;background:rgba(0,30,20,.6);border:2px solid #40ff80;padding:6px 10px;font-size:13px;display:none;max-width:290px}
+#goal b{display:block;font-size:15px;color:#a0ffc8;margin:2px 0}
+#goal span{display:block;color:#ddd}
+#goal small{display:block;color:#9c9;font-size:11px}
+body.touch #goal{top:auto;bottom:150px;left:8px;max-width:230px;font-size:11px;padding:4px 7px}
+body.touch #goal b{font-size:13px}
+.qopts{display:grid;grid-template-columns:repeat(2,110px);gap:8px}.qopts .mc{font-size:22px;width:110px!important}
+body.touch #coords{top:4px;left:8px;transform:none;font-size:10px;padding:2px 6px}
+body.touch #modeinfo{top:24px;left:120px;bottom:auto;font-size:10px;max-width:280px;padding:2px 6px}
+body.touch .needs3{gap:5px}
+body.touch .needs3 i{width:34px}
+body.touch #goal{top:66px;left:120px;bottom:auto;max-width:280px}
