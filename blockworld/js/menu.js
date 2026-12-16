@@ -129,17 +129,28 @@ const Menu = {
   },
   renderKeys() {
     let h = '';
-    for (const [a, name] of KEY_ACTIONS) h += `<div class="krow"><span>${name}</span><button class="mc sm${this.rebind === a ? ' wait' : ''}" onclick="Menu.startRebind('${a}')">${this.rebind === a ? '按下新按鍵…' : keyLabel(keyOf(a))}</button></div>`;
-    h += '<div class="krow"><span>滑鼠左鍵</span><b>挖方塊／攻擊／開槍</b></div><div class="krow"><span>滑鼠右鍵</span><b>放方塊／使用／瞄準</b></div><div class="krow"><span>1–9／滾輪</span><b>切換物品</b></div>';
+    const name = a => KEY_ACTIONS.find(k => k[0] === a)[1];
+    for (const [g, list] of KEY_GROUPS) {
+      h += `<div class="kgroup">${g}</div>`;
+      for (const a of list) h += `<div class="krow${SET.keys[a] ? ' changed' : ''}"><span>${name(a)}</span><button class="mc sm${this.rebind === a ? ' wait' : ''}" data-rebind onclick="Menu.startRebind('${a}')">${this.rebind === a ? '按下新按鍵或滑鼠…' : keyLabel(keyOf(a))}</button></div>`;
+    }
+    h += '<div class="krow"><span>滾輪</span><b>切換物品</b></div>';
+    if (this.keyMsg) h = `<div class="kmsg">${this.keyMsg}</div>` + h;
     $('keyList').innerHTML = h;
   },
-  startRebind(a) { this.rebind = a; this.renderKeys(); },
+  startRebind(a) { this.rebind = this.rebind === a ? null : a; this.keyMsg = this.rebind ? '按 Esc 取消' : ''; this.renderKeys(); },
   finishRebind(code) {
-    const a = this.rebind; this.rebind = null;
-    if (code !== 'Escape' || a === 'pause') { SET.keys[a] = code; saveSettings(); }
+    const a = this.rebind; this.rebind = null; this.keyMsg = '';
+    if (code === 'Escape' && a !== 'pause') { this.renderKeys(); return; }
+    // 這個按鍵如果已經有別的功能，就跟它交換
+    const old = keyOf(a), other = KEY_ACTIONS.find(k => k[0] !== a && keyOf(k[0]) === code);
+    if (other) { SET.keys[other[0]] = old; this.keyMsg = `「${keyLabel(code)}」本來是「${other[1]}」，已經跟它交換成「${keyLabel(old)}」`; }
+    SET.keys[a] = code;
+    for (const k of KEY_ACTIONS) if (SET.keys[k[0]] === k[2]) delete SET.keys[k[0]];
+    saveSettings();
     this.renderKeys();
   },
-  resetKeys() { SET.keys = {}; saveSettings(); this.renderKeys(); },
+  resetKeys() { SET.keys = {}; this.keyMsg = '已經恢復預設'; saveSettings(); this.renderKeys(); },
   // ---------- 好友 ----------
   renderAccount() {
     const el = $('acct'); if (!el) return;

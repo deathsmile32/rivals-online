@@ -352,3 +352,17 @@ body.touch #islprompt{bottom:auto;top:38%;font-size:14px}
 body.touch #islmsg{font-size:26px}
 body.touch #islmsg small{font-size:14px}
 body.touch #shieldfx{width:90px;height:115px;left:22%}
+
+/* ---------- 按鍵設定 ---------- */
+.kgroup{color:#ffd54a;font-weight:bold;margin-top:6px;border-bottom:1px solid #555;padding-bottom:2px}
+.krow.changed span:after{content:' ✎';color:#ffd54a}
+.krow .mc.wait{background:#7a5a10}
+.kmsg{background:#3a2e10;border:1px solid #ffd54a;padding:5px 8px;font-size:13px}
+.tb,#ttop button{opacity:var(--tAlpha,1)}
+#tedit{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:40;background:rgba(0,0,0,.82);border:3px solid #ffd54a;padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-width:250px;font-size:13px}
+#tedit label{display:flex;align-items:center;gap:6px}
+#tedit input{flex:1}
+body.tedit #touch{background:rgba(0,0,0,.35)}
+body.tedit .tb,body.tedit #ttop{outline:2px dashed #ffd54a;outline-offset:3px;cursor:move}
+body.tedit .tdrag{outline-color:#7dff8a}
+body.tedit #hud,body.tedit #joyBase{display:none}

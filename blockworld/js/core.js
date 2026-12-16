@@ -103,7 +103,11 @@ const KEY_ACTIONS = [
   ['jump', '跳／游泳', 'Space'], ['sneak', '蹲下', 'ShiftLeft'], ['sprint', '衝刺', 'ControlLeft'],
   ['inv', '物品欄／商店', 'KeyE'], ['enter', '上車／下車', 'KeyF'], ['drop', '丟出物品', 'KeyQ'], ['reload', '換彈', 'KeyR'], ['firemode', '切換射擊模式', 'KeyB'],
   ['view', '切換第一／第三人稱', 'KeyV'], ['chat', '聊天', 'KeyT'], ['debug', '座標資訊', 'F3'], ['pause', '暫停', 'Escape'],
+  ['attack', '攻擊／挖方塊／開槍', 'Mouse0'], ['use', '放方塊／使用／瞄準／舉盾', 'Mouse2'], ['pick', '拿方塊（創造模式）', 'Mouse1'],
+  ['hot1', '快捷欄 1', 'Digit1'], ['hot2', '快捷欄 2', 'Digit2'], ['hot3', '快捷欄 3', 'Digit3'], ['hot4', '快捷欄 4', 'Digit4'], ['hot5', '快捷欄 5', 'Digit5'],
+  ['hot6', '快捷欄 6', 'Digit6'], ['hot7', '快捷欄 7', 'Digit7'], ['hot8', '快捷欄 8', 'Digit8'], ['hot9', '快捷欄 9', 'Digit9'],
 ];
+const KEY_GROUPS = [['移動', ['fwd', 'back', 'left', 'right', 'jump', 'sneak', 'sprint']], ['滑鼠動作', ['attack', 'use', 'pick']], ['功能', ['inv', 'enter', 'drop', 'reload', 'firemode', 'view', 'chat', 'debug', 'pause']], ['快捷欄', ['hot1', 'hot2', 'hot3', 'hot4', 'hot5', 'hot6', 'hot7', 'hot8', 'hot9']]];
 const DEFAULT_SET = { sens: 50, vol: 60, bright: 50, fov: 75, dist: 5, quality: 'auto', fps: false, coords: true, keys: {} };
 const SET = Object.assign({}, DEFAULT_SET, lsGet('bwd_settings', {}));
 SET.keys = Object.assign({}, SET.keys);
@@ -111,9 +115,12 @@ function keyOf(a) { if (SET.keys[a]) return SET.keys[a]; const d = KEY_ACTIONS.f
 function saveSettings() { lsSet('bwd_settings', SET); }
 function keyLabel(code) {
   if (!code) return '—';
+  if (code.startsWith('Mouse')) return { Mouse0: '滑鼠左鍵', Mouse1: '滑鼠中鍵', Mouse2: '滑鼠右鍵', Mouse3: '滑鼠側鍵（後）', Mouse4: '滑鼠側鍵（前）' }[code] || code;
+  if (code.startsWith('Numpad')) return '數字盤 ' + code.slice(6);
+  if (code.startsWith('Arrow')) return { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }[code];
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
-  return { Space: '空白鍵', ShiftLeft: '左 Shift', ShiftRight: '右 Shift', ControlLeft: '左 Ctrl', ControlRight: '右 Ctrl', Escape: 'Esc', AltLeft: '左 Alt', Tab: 'Tab', Enter: 'Enter', Backquote: '`' }[code] || code;
+  return { Space: '空白鍵', ShiftLeft: '左 Shift', ShiftRight: '右 Shift', ControlLeft: '左 Ctrl', ControlRight: '右 Ctrl', Escape: 'Esc', AltLeft: '左 Alt', Tab: 'Tab', Enter: 'Enter', Backquote: '`', AltRight: '右 Alt', CapsLock: 'Caps Lock', Backspace: 'Backspace', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' }[code] || code;
 }
 
 // ===================== 音效（WebAudio 合成） =====================

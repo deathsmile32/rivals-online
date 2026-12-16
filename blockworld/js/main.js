@@ -80,13 +80,15 @@ document.addEventListener('pointerlockchange', () => {
   else if (!UI.screen && !UI.chatOpen && !game.over && $('death').classList.contains('hidden') && $('credits').classList.contains('hidden')) { Pause.open(); game.input.keys = {}; game.input.mouseL = game.input.mouseR = false; }
 });
 canvas.addEventListener('mousedown', e => {
-  if (!game || TOUCH) return;
+  if (!game || TOUCH || Menu.rebind) return;
   if (document.pointerLockElement !== canvas) { requestLock(); return; }
-  if (e.button === 0) { game.input.mouseL = true; game.input.lPressed = true; }
-  if (e.button === 2) { game.input.mouseR = true; game.input.rPressed = true; }
-  if (e.button === 1) pickBlock();
+  e.preventDefault();
+  pressCode('Mouse' + e.button, e);
 });
-addEventListener('mouseup', e => { if (!game) return; if (e.button === 0) game.input.mouseL = false; if (e.button === 2) game.input.mouseR = false; });
+addEventListener('mouseup', e => { if (!game) return; releaseCode('Mouse' + e.button); });
+// 設定按鍵時，滑鼠按鍵也可以設定
+addEventListener('mousedown', e => { if (Menu.rebind && !e.target.closest('[data-rebind]')) { e.preventDefault(); e.stopPropagation(); Menu.finishRebind('Mouse' + e.button); } }, true);
+addEventListener('auxclick', e => { if (game || Menu.rebind) e.preventDefault(); });
 addEventListener('contextmenu', e => { if (game) e.preventDefault(); });
 addEventListener('mousemove', e => {
   if (!game || document.pointerLockElement !== canvas) return;
@@ -113,7 +115,10 @@ addEventListener('keydown', e => {
   if (!game) return;
   if (UI.chatOpen) { if (e.code === 'Enter') UI.closeChat(true); else if (e.code === 'Escape') UI.closeChat(false); return; }
   if (e.target && e.target.tagName === 'INPUT') return;
-  const code = e.code;
+  if (e.repeat && (e.code === keyOf('attack') || e.code === keyOf('use'))) return;
+  pressCode(e.code, e);
+});
+function pressCode(code, e) {
   if (code === 'Tab' || code === 'Space' || code === 'F3' || code === 'F5' || (code === 'KeyQ' && e.ctrlKey)) e.preventDefault();
   if (UI.screen) {
     if (code === keyOf('inv') || code === 'Escape') { e.preventDefault(); UI.closeScreen(); }
@@ -122,7 +127,10 @@ addEventListener('keydown', e => {
   }
   if (!$('death').classList.contains('hidden') || !$('pause').classList.contains('hidden')) return;
   game.input.keys[code] = true;
-  if (code.startsWith('Digit')) { const n = +code.slice(5); if (n >= 1 && n <= 9) game.me.sel = n - 1; }
+  if (code === keyOf('attack')) { game.input.mouseL = true; game.input.lPressed = true; }
+  if (code === keyOf('use')) { game.input.mouseR = true; game.input.rPressed = true; }
+  if (code === keyOf('pick')) pickBlock();
+  for (let n = 1; n <= 9; n++) if (code === keyOf('hot' + n)) game.me.sel = n - 1;
   if (code === keyOf('enter') && game.gta) game.tryEnterExit();
   else if (code === keyOf('inv') && game.me.alive) { if (!(game.islE && game.islE()) && !(game.gta && game.gtaE())) UI.openScreen('inv'); }
   else if (code === keyOf('chat') || code === 'Slash') { e.preventDefault(); UI.openChat(); if (code === 'Slash') setTimeout(() => $('chatin').value = '/', 10); }
@@ -132,8 +140,15 @@ addEventListener('keydown', e => {
   else if (code === keyOf('debug')) UI.debug = !UI.debug;
   else if (code === keyOf('drop')) dropHeld(e.ctrlKey);
   else if (code === keyOf('sprint')) game.autoSprint = true;
-});
-addEventListener('keyup', e => { if (game) { game.input.keys[e.code] = false; if (e.code === keyOf('sprint')) game.autoSprint = false; } });
+}
+function releaseCode(code) {
+  if (!game) return;
+  game.input.keys[code] = false;
+  if (code === keyOf('sprint')) game.autoSprint = false;
+  if (code === keyOf('attack')) game.input.mouseL = false;
+  if (code === keyOf('use')) game.input.mouseR = false;
+}
+addEventListener('keyup', e => releaseCode(e.code));
 addEventListener('blur', () => { if (game) { game.input.keys = {}; game.input.mouseL = game.input.mouseR = false; } });
 function dropHeld(all) {
   const p = game.me, st = p.held(); if (!st || !p.alive) return;

@@ -62,6 +62,13 @@
   <button id="tSneak" class="tb">蹲</button>
 </div>
 
+<div id="tedit" class="hidden">
+  <b>📱 手機按鍵配置</b><span>拖曳按鈕到你想要的位置</span>
+  <label>大小 <b id="tSizeL"></b><input type="range" id="tSize" min="60" max="160" step="5"></label>
+  <label>透明度 <b id="tAlphaL"></b><input type="range" id="tAlpha" min="25" max="100" step="5"></label>
+  <div class="row"><button class="mc sm" onclick="TouchLayout.reset()">恢復預設</button><button class="mc sm green" onclick="TouchLayout.close()">完成</button></div>
+</div>
+
 <!-- 物品欄畫面 -->
 <div id="screen" class="hidden"><div id="panel"></div></div>
 <div id="cursor"></div>
@@ -156,12 +163,12 @@
       <label class="chk"><input type="checkbox" id="oCoords"> 顯示座標和天數</label>
       <label>AI 夥伴伺服器網址（可以不填，填了 ECHO 會用 Gemini 回答）<input id="oAi" placeholder="https://xxx.workers.dev" style="background:#000;color:#fff;border:2px solid #888;padding:5px"></label>
     </div>
-    <div class="row"><button class="mc" onclick="Menu.show('mKeys');$('menu').classList.toggle('ingame', !!game)">快捷鍵設定</button><button class="mc green" onclick="Pause.backFromOptions()">完成</button></div>
+    <div class="row"><button class="mc" onclick="Menu.show('mKeys');$('menu').classList.toggle('ingame', !!game)">⌨️ 按鍵設定</button><button class="mc" onclick="TouchLayout.open()">📱 手機按鍵配置</button><button class="mc green" onclick="Pause.backFromOptions()">完成</button></div>
   </section>
 
   <section id="mKeys" class="mscreen hidden">
-    <h2>快捷鍵設定</h2>
-    <div class="sub">點按鈕，再按想要的按鍵</div>
+    <h2>按鍵設定</h2>
+    <div class="sub">點右邊的按鈕，再按想要的鍵盤按鍵或滑鼠按鍵（左鍵、右鍵、中鍵、側鍵都可以）。跟別的功能重複的話會自動交換。</div>
     <div id="keyList" class="keys"></div>
     <div class="row"><button class="mc" onclick="Menu.resetKeys()">恢復預設</button><button class="mc green" onclick="Menu.show('mOptions');$('menu').classList.toggle('ingame', !!game)">完成</button></div>
   </section>
@@ -218,5 +225,6 @@
 <script src="js/gta4.js"></script>
 <script src="js/island.js"></script>
 <script src="js/main.js"></script>
+<script src="js/touchlayout.js"></script>
 </body>
 </html>
