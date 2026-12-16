@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>死亡微笑遊戲大廳</title>
+<meta name="description" content="死亡微笑做的網頁遊戲合集：競技對決 ARENA、方塊世界 Online、床戰 BED WARS、百門飯店、Roblox Childhood、最後防線、微笑的深淵、灰鷹軍團、極速狂飆 X">
+<meta name="theme-color" content="#191b1d">
+<link rel="icon" href="../icon-192.png">
+<style>
+:root{
+  --bg:#191b1d; --bg2:#111213; --panel:#232527; --panel2:#2c2f32; --line:#393b3d;
+  --text:#ffffff; --muted:#bdbebe; --dim:#8a8c8e;
+  --green:#00b06f; --green2:#02c17b; --blue:#335fff; --red:#e8433b; --gold:#ffcc33;
+  --top:56px; --side:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text)}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.ico{display:inline-grid;place-items:center;width:1.4em}
+
+/* ---------- top bar ---------- */
+#top{position:fixed;inset:0 0 auto 0;height:var(--top);background:var(--bg2);border-bottom:1px solid #000;
+  display:flex;align-items:center;gap:14px;padding:0 14px;z-index:50}
+#menuBtn{font-size:22px;width:38px;height:38px;border-radius:8px;display:none}
+#menuBtn:hover{background:var(--panel)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;white-space:nowrap}
+.brand .lg{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#ff3d7f,#7c4dff);display:grid;place-items:center;font-size:20px;transform:rotate(-8deg)}
+.topnav{display:flex;gap:4px}
+.topnav a{padding:6px 12px;border-radius:8px;font-weight:700;font-size:15px;color:var(--muted)}
+.topnav a:hover,.topnav a.on{color:#fff;background:var(--panel)}
+.searchWrap{flex:1;max-width:560px;position:relative}
+#q{width:100%;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 12px 0 36px;font-size:15px;outline:none}
+#q:focus{border-color:#7a7c7e}
+.searchWrap::before{content:"🔍";position:absolute;left:11px;top:7px;font-size:14px;opacity:.7}
+#sugg{position:absolute;top:40px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:none;box-shadow:0 10px 30px #000a}
+#sugg a{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:14px}
+#sugg a:hover,#sugg a.hl{background:var(--panel2)}
+#sugg .mini{width:36px;height:36px;border-radius:6px;flex:none}
+.me{margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.me:hover{background:var(--panel)}
+.loginBtn{margin-left:auto;background:var(--blue);padding:7px 16px;border-radius:8px;font-weight:800;font-size:14px;white-space:nowrap}
+
+/* ---------- side bar ---------- */
+#side{position:fixed;top:var(--top);bottom:0;left:0;width:var(--side);background:var(--bg2);padding:12px 10px;overflow:auto;z-index:40}
+#side a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;font-weight:700;color:var(--muted);font-size:15px}
+#side a:hover{background:var(--panel);color:#fff}
+#side a.on{background:var(--panel2);color:#fff}
+#side hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+#side .foot{color:var(--dim);font-size:12px;padding:10px 12px}
+#scrim{display:none;position:fixed;inset:var(--top) 0 0 0;background:#0008;z-index:39}
+
+/* ---------- main ---------- */
+main{margin-left:var(--side);padding:calc(var(--top) + 22px) 28px 60px;max-width:calc(1400px + var(--side))}
+h1.pg{font-size:28px;font-weight:900;margin-bottom:18px}
+.row{margin-bottom:30px}
+.rowHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.rowHead h2{font-size:21px;font-weight:800}
+.rowHead .arrows{margin-left:auto;display:flex;gap:6px}
+.rowHead .arrows button{width:32px;height:32px;border-radius:50%;background:var(--panel);font-size:16px}
+.rowHead .arrows button:hover{background:var(--panel2)}
+.rowHead .see{margin-left:auto;font-size:14px;color:var(--muted);font-weight:700}
+.rowHead .arrows+.see,.rowHead .see+.arrows{margin-left:8px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding-bottom:4px}
+.strip::-webkit-scrollbar{display:none}
+.strip .tile{flex:0 0 170px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px 14px}
+
+/* game tile */
+.tile{display:block;min-width:0}
+.cover{position:relative;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,var(--c) 0%,var(--c2) 100%);display:grid;place-items:center}
+.cover::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff12 2px,transparent 2px),linear-gradient(90deg,#ffffff12 2px,transparent 2px);background-size:26px 26px}
+.cover .em{position:relative;filter:drop-shadow(0 6px 10px #0007)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .cover{aspect-ratio:1/1;transition:transform .15s}
+.tile .cover .em{font-size:64px}
+.tile:hover .cover{transform:translateY(-3px)}
+.tile .nm{font-weight:800;font-size:15px;margin-top:8px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .meta{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.flag{position:absolute;top:8px;left:8px;z-index:2;background:var(--green);color:#fff;font-size:11px;font-weight:900;padding:1px 8px;border-radius:5px;letter-spacing:1px}
+.flag.hot{background:var(--red)}
+
+/* home greeting */
+.hello{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.hello h1{font-size:30px;font-weight:900}
+.hello .sub{color:var(--muted);font-size:14px}
+.friendsStrip{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
+.friendsStrip::-webkit-scrollbar{display:none}
+.fr{flex:0 0 74px;text-align:center;font-size:12px;color:var(--muted)}
+.fr .av{margin:0 auto 4px}
+.fr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addFr{width:64px;height:64px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:28px;margin:0 auto 4px;color:var(--muted)}
+
+/* avatar (blocky head) */
+.av{position:relative;border-radius:50%;background:var(--panel2);overflow:hidden;flex:none}
+.av .hd{position:absolute;left:22%;right:22%;top:18%;bottom:26%;border-radius:12%;background:var(--sk)}
+.av .hd::before,.av .hd::after{content:"";position:absolute;top:36%;width:12%;height:16%;background:#111;border-radius:2px}
+.av .hd::before{left:26%}.av .hd::after{right:26%}
+.av .bd{position:absolute;left:14%;right:14%;top:76%;bottom:-20%;border-radius:10% 10% 0 0;background:var(--sh)}
+.av .mo{position:absolute;left:40%;right:40%;top:58%;height:6%;background:#111;border-radius:0 0 6px 6px;z-index:2}
+.av .dot{position:absolute;right:4%;bottom:4%;width:26%;height:26%;border-radius:50%;background:var(--green);border:3px solid var(--bg);z-index:3}
+
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.chips button{background:var(--panel);border:1px solid var(--line);padding:7px 16px;border-radius:999px;font-size:14px;font-weight:700}
+.chips button:hover{background:var(--panel2)}
+.chips button.on{background:#fff;color:#111;border-color:#fff}
+
+/* game page */
+.gtop{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:26px;align-items:start}
+.gtop .cover{aspect-ratio:16/9;border-radius:12px}
+.gtop .cover .em{font-size:120px}
+.gside h1{font-size:30px;font-weight:900;line-height:1.2}
+.gside .by{color:var(--muted);font-size:14px;margin:6px 0 4px}
+.gside .by b{color:#fff}
+.gside .sub2{color:var(--dim);font-size:13px;letter-spacing:1px;font-weight:700}
+.playBtns{display:flex;flex-direction:column;gap:10px;margin:20px 0 14px}
+.playBtn{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:10px;background:var(--green);font-size:24px;font-weight:900;color:#fff;transition:background .12s}
+.playBtn:hover{background:var(--green2)}
+.playBtn small{font-size:15px;font-weight:800}
+.playBtn.alt{background:var(--panel2);height:46px;font-size:17px}
+.playBtn.alt:hover{background:#383b3e}
+.acts{display:flex;gap:8px}
+.acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:8px;background:var(--panel);font-weight:700;font-size:14px;color:var(--muted)}
+.acts button:hover{background:var(--panel2);color:#fff}
+.acts button.on{color:#fff}
+.acts button.on.fav{color:var(--gold)}
+.acts button.on.up{color:var(--green2)}
+.acts button.on.dn{color:var(--red)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:30px 0 18px}
+.tabs button{padding:10px 18px;font-weight:800;font-size:16px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:#fff;border-color:#fff}
+.desc{font-size:16px;color:#e6e6e6;max-width:820px;white-space:pre-line}
+.warn{margin-top:12px;background:#3a2a10;border:1px solid #7a5a1c;color:#ffd892;padding:10px 14px;border-radius:8px;font-size:14px;max-width:820px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:22px;max-width:900px}
+.stat{background:var(--panel);border-radius:10px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--dim);font-weight:700}
+.stat .v{font-size:15px;font-weight:800;margin-top:2px}
+.feat{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.feat span{background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:6px;font-size:13px}
+
+/* gallery */
+.gal .cover img{opacity:0;transition:opacity .35s}
+.gal .cover img.on{opacity:1}
+.gArr{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;background:#000a;color:#fff;font-size:26px;line-height:1;z-index:3;opacity:0;transition:opacity .15s}
+.gal:hover .gArr{opacity:1}
+.gArr.l{left:12px}.gArr.r{right:12px}
+.gDots{display:flex;gap:8px;margin-top:10px}
+.gDots button{width:96px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;border:2px solid transparent;opacity:.55;padding:0}
+.gDots button.on{border-color:#fff;opacity:1}
+.gDots img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:760px){.gArr{opacity:1;width:36px;height:36px;font-size:22px}.gDots button{width:72px}}
+
+/* profile */
+.phead{display:flex;align-items:center;gap:24px;background:var(--panel);border-radius:14px;padding:24px;margin-bottom:26px;flex-wrap:wrap}
+.phead h1{font-size:30px;font-weight:900;line-height:1.2}
+.phead .at{color:var(--muted)}
+.pstats{display:flex;gap:26px;margin-top:10px}
+.pstats div{font-size:13px;color:var(--muted)}
+.pstats b{display:block;font-size:20px;color:#fff}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);padding:8px 16px;border-radius:8px;font-weight:800;font-size:14px}
+.btn:hover{background:#3a3d40}
+.btn.blue{background:var(--blue)}
+.btn.blue:hover{background:#4a72ff}
+.btn.green{background:var(--green)}
+.btn.red{background:#5a2321;color:#ffb3ad}
+
+/* friends + login */
+.card{background:var(--panel);border-radius:14px;padding:20px;margin-bottom:20px}
+.card h2{font-size:18px;font-weight:800;margin-bottom:12px}
+.inRow{display:flex;gap:8px;flex-wrap:wrap}
+.inp{height:42px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:15px;outline:none;flex:1;min-width:160px}
+.inp:focus{border-color:#7a7c7e}
+.msg{font-size:14px;margin-top:10px;min-height:20px;color:var(--muted)}
+.msg.err{color:#ff8a80}.msg.ok{color:#7ee2b0}
+.flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.fitem{display:flex;align-items:center;gap:12px;background:var(--bg2);border-radius:10px;padding:10px 12px}
+.fitem .n{font-weight:800}
+.fitem .s{font-size:12px;color:var(--dim)}
+.fitem .s.on{color:var(--green2)}
+.fitem .r{margin-left:auto;display:flex;gap:6px}
+.fitem .r button{padding:6px 10px;border-radius:6px;background:var(--panel2);font-size:13px;font-weight:700}
+.fitem .r button:hover{background:#3a3d40}
+.login{max-width:420px;margin:30px auto}
+.login .lg{width:64px;height:64px;font-size:36px;border-radius:14px;margin:0 auto 14px;background:linear-gradient(135deg,#ff3d7f,#7c4dff);display:grid;place-items:center;transform:rotate(-8deg)}
+.login h1{text-align:center;font-size:24px;font-weight:900;margin-bottom:4px}
+.login p.n{text-align:center;color:var(--muted);font-size:14px;margin-bottom:18px}
+.login .inp{width:100%;margin-bottom:10px}
+.login .btn{width:100%;justify-content:center;height:44px;font-size:16px;margin-top:4px}
+.empty{color:var(--dim);font-size:14px;padding:6px 0}
+
+/* bottom nav (phones) */
+#bnav{display:none;position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--bg2);border-top:1px solid #000;z-index:50}
+#bnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--dim);gap:1px}
+#bnav a i{font-style:normal;font-size:21px}
+#bnav a.on{color:#fff}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#fff;color:#111;font-weight:800;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+#toast.show{opacity:1}
+
+@media (max-width:1100px){
+  .topnav{display:none}
+  #menuBtn{display:grid;place-items:center}
+  #side{transform:translateX(-100%);transition:transform .2s}
+  body.sideOpen #side{transform:none}
+  body.sideOpen #scrim{display:block}
+  main{margin-left:0}
+}
+@media (max-width:760px){
+  :root{--top:52px}
+  main{padding:calc(var(--top) + 16px) 14px 90px}
+  .brand span.t{display:none}
+  .me span.t{display:none}
+  .gtop{grid-template-columns:1fr}
+  .strip .tile{flex-basis:136px}
+  .tile .cover .em{font-size:52px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+  #bnav{display:flex}
+  .hello h1{font-size:24px}
+  .rowHead .arrows{display:none}
+  .phead{padding:18px}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <button id="menuBtn" aria-label="選單">☰</button>
+  <a class="brand" href="#/"><span class="lg">😈</span><span class="t">死亡微笑</span></a>
+  <nav class="topnav">
+    <a href="#/" data-nav="home">首頁</a>
+    <a href="#/discover" data-nav="discover">探索</a>
+    <a href="#/friends" data-nav="friends">好友</a>
+  </nav>
+  <div class="searchWrap">
+    <input id="q" type="search" placeholder="搜尋遊戲" autocomplete="off" enterkeyhint="search">
+    <div id="sugg"></div>
+  </div>
+  <div id="meSlot" style="margin-left:auto"></div>
+</header>
+
+<aside id="side">
+  <a href="#/" data-nav="home"><span class="ico">🏠</span>首頁</a>
+  <a href="#/profile" data-nav="profile"><span class="ico">👤</span>個人檔案</a>
+  <a href="#/friends" data-nav="friends"><span class="ico">👥</span>好友<span id="reqBadge"></span></a>
+  <a href="#/discover" data-nav="discover"><span class="ico">🧭</span>探索</a>
+  <a href="#/favorites" data-nav="favorites"><span class="ico">⭐</span>我的收藏</a>
+  <hr>
+  <a href="https://www.youtube.com/results?search_query=%E6%AD%BB%E4%BA%A1%E5%BE%AE%E7%AC%91" target="_blank" rel="noopener"><span class="ico">▶️</span>YouTube：死亡微笑</a>
+  <div class="foot">打開就能玩，不用下載<br>電腦和手機都可以</div>
+</aside>
+<div id="scrim"></div>
+
+<main id="view"></main>
+
+<nav id="bnav">
+  <a href="#/" data-nav="home"><i>🏠</i>首頁</a>
+  <a href="#/discover" data-nav="discover"><i>🧭</i>探索</a>
+  <a href="#/search" data-nav="search"><i>🔍</i>搜尋</a>
+  <a href="#/friends" data-nav="friends"><i>👥</i>好友</a>
+  <a href="#/profile" data-nav="profile"><i>👤</i>我</a>
+</nav>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ===================== 遊戲資料 =====================
+// 封面圖：把圖片放在 games/covers/<id>.jpg（16:9，主角放中間），沒有圖片時自動用色塊＋emoji
+const GAMES = [
+  {id:'arena', shots:3, name:'競技對決 ARENA', sub:'RIVALS 風格', em:'🔫', c:'#7c4dff', c2:'#ff3d7f', tags:['online','solo','fps'], hot:true,
+   genre:'射擊・對戰', players:'1v1・多人派對', view:'3D 第一人稱', save:'雲端帳號',
+   short:'Rivals 風格的槍戰對決，1v1 和多人派對模式，可以打電腦也能和朋友線上對戰。',
+   desc:'Rivals 風格的槍戰對決！\n\n選好武器，在 1v1 或多人派對模式裡和對手互打。可以先跟電腦練習，也能和朋友線上對戰。升級、開箱、收集皮膚、包裝和死亡特效，進度會同步到雲端帳號。',
+   feat:['🌐 線上對戰','🤖 打電腦','📱 手機可玩','☁️ 雲端存檔'], plays:[{l:'開始遊戲',h:'../'}]},
+  {id:'blockworld', shots:3, name:'方塊世界 Online', sub:'MINECRAFT 風格', em:'⛏️', c:'#5d9b3a', c2:'#6b4a2a', tags:['online','solo','fps'], isNew:true,
+   genre:'沙盒・生存', players:'線上 2～8 人', view:'3D', save:'自動存檔',
+   short:'生存、創造、極限三種模式，無限地圖，還有槍戰、GTA、生活模擬、恐怖和 OneBlock。',
+   desc:'生存、創造、極限三種模式，無限地圖，打倒終界龍通關。\n\n「Other Game」裡還有：槍戰模式（8 把槍）、GTA（方塊城市、波音 747、躲警察）、生活模擬、恐怖、AI 夥伴、OneBlock 和方塊島 PVP。可以開房間和朋友一起玩。',
+   feat:['🌐 線上 8 人','🔫 槍戰模式','🚗 GTA','👻 恐怖','🤖 AI 夥伴','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../blockworld/'}]},
+  {id:'island-pvp', shots:3, name:'方塊島 PVP 冠軍賽', sub:'YOUTUBER PVP', em:'⚔️', c:'#ffb74d', c2:'#4527a0', tags:['solo','online'], isNew:true,
+   genre:'動作・PVP', players:'單人／方塊版可線上', view:'3D', save:'自動存檔',
+   short:'在方塊島上打 8 場單挑、2 場團隊戰，最後打倒虛空王。',
+   desc:'在方塊島上打 8 場單挑、2 場團隊戰，最後打倒虛空王。\n\n方塊風格版在「方塊世界 → Other Game」裡，可以開房間和朋友一起打；經典版是原本的版本。',
+   feat:['🌐 方塊版可線上','🏆 進度自動存檔','📱 手機可玩'], plays:[{l:'方塊版（線上）',h:'../blockworld/'},{l:'經典版',h:'../island-pvp/',alt:true}]},
+  {id:'bedwars', shots:2, name:'床戰 BED WARS', sub:'MINECRAFT 風格', em:'🛏️', c:'#e53935', c2:'#1e88e5', tags:['online','solo'],
+   genre:'團隊對戰', players:'4 隊 × 2 人', view:'3D 第一人稱', save:'—',
+   short:'4 隊 × 2 人，保護自己的床、拆掉敵人的床。',
+   desc:'4 隊 × 2 人，保護自己的床、拆掉敵人的床！\n\n基岩版搭橋（不用蹲就能往前放方塊）、商店買裝備、釣竿可以拉 TNT。可以線上玩，也能單人帶電腦隊友。',
+   feat:['🌐 線上','🤖 單人＋電腦隊友','🎣 釣竿拉 TNT','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../bedwars/'}]},
+  {id:'hundred-doors', shots:3, name:'百門飯店', sub:'HUNDRED DOORS', em:'🚪', c:'#2e7d32', c2:'#111111', tags:['online','solo','horror'],
+   genre:'恐怖・合作', players:'1～4 人連線', view:'3D', save:'—',
+   short:'闖過飯店的 100 扇門，躲衣櫃、開燈、別看千眼。',
+   desc:'闖過飯店的 100 扇門。\n\n躲進衣櫃、把燈打開、千萬別看千眼。可以自己一個人玩，也可以 1～4 人一起連線合作。',
+   feat:['👥 1～4 人連線','👤 單人','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../hundred-doors/'}]},
+  {id:'roblox-childhood', shots:3, name:'Roblox Childhood', sub:'23 關小遊戲', em:'🧱', c:'#f9a825', c2:'#00acc1', tags:['solo'],
+   genre:'小遊戲合集', players:'單人', view:'3D', save:'自動存檔',
+   short:'把 23 款熱門 Roblox 遊戲做成小關卡，一關接一關玩。',
+   desc:'把 23 款熱門 Roblox 遊戲做成小關卡，一關接一關玩。\n\n完成目標就自動進下一關，失敗就重生再試，進度會自動存檔。有低畫質選項，舊電腦也能跑。',
+   feat:['👤 單人','💾 自動存檔','🐢 低畫質選項','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../roblox-childhood/'}]},
+  {id:'last-defense', shots:2, name:'最後防線', sub:'LAST DEFENSE', em:'🎯', c:'#ff4d3d', c2:'#1b2530', tags:['solo','fps'],
+   genre:'割草生存', players:'單人', view:'2D', save:'自動存檔',
+   short:'自動攻擊、升級選技能，技能還能進化。5 個關卡加無限模式。',
+   desc:'像噠噠特攻一樣自動攻擊、升級選技能，技能還能進化。\n\n5 個關卡加無限模式，賺金幣升天賦、開寶箱換裝備。',
+   feat:['👤 單人','🧬 技能進化','🎁 寶箱裝備','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../last-defense/'}]},
+  {id:'smiling-abyss', shots:3, name:'微笑的深淵', sub:'THE SMILING ABYSS', em:'🙂', c:'#6d5a4a', c2:'#0a0a0a', tags:['solo','horror'],
+   genre:'劇情恐怖', players:'單人', view:'劇情', save:'—',
+   short:'1944 年諾曼第登陸，到 1954 年的小鎮。一個退伍士兵忘不了戰友的微笑。',
+   desc:'1944 年諾曼第登陸，到 1954 年的小鎮。\n\n一個退伍士兵忘不了戰友的微笑。你的選擇會決定故事怎麼結束，總共六種結局。',
+   warn:'⚠️ 內容沉重：有戰爭和心理創傷的情節。',
+   feat:['👤 單人','🎬 六種結局'], plays:[{l:'開始遊戲',h:'../smiling-abyss/'}]},
+  {id:'grey-eagle', shots:2, name:'灰鷹軍團', sub:'GREY EAGLE', em:'🦅', c:'#8a7a52', c2:'#3c4654', tags:['solo'],
+   genre:'2D 塔防對戰', players:'單人', view:'2D', save:'雲端存檔',
+   short:'花軍費派出士兵和戰車往前推，打爆敵方碉堡。48 關、28 個國家。',
+   desc:'花軍費派出士兵和戰車往前推，打爆敵方碉堡！\n\n48 關、28 個國家，46 種兵種可以用扭蛋抽，還能研究碉堡和要塞砲。',
+   feat:['👤 單人','🎰 扭蛋','☁️ 雲端存檔'], plays:[{l:'開始遊戲',h:'../grey-eagle/'}]},
+  {id:'racer', shots:3, name:'極速狂飆 X', sub:'狂野飆車風格', em:'🏎️', c:'#ff6a1f', c2:'#1a7dff', tags:['solo','race'],
+   genre:'賽車', players:'單人', view:'3D', save:'自動存檔',
+   short:'自動油門的街頭賽車，甩尾、跳台桶滾、完美氮氣和衝擊波。',
+   desc:'自動油門的街頭賽車。\n\n甩尾、跳台桶滾、完美氮氣和衝擊波，把對手撞飛拿冠軍。3 條賽道、5 台車可以買。',
+   feat:['👤 單人','💾 自動存檔','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../racer/'}]},
+];
+const BYID = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const CATS = [['all','全部'],['online','線上多人'],['solo','單人'],['horror','恐怖'],['fps','射擊'],['race','賽車']];
+
+// ===================== 小工具 =====================
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let toastT; function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2200); }
+
+// 本機紀錄：收藏、最近玩過、遊玩次數、讚/倒讚
+const ME = Object.assign({fav:[], recent:[], plays:{}, vote:{}}, lsGet('ds_lobby', {}));
+const saveMe = () => lsSet('ds_lobby', ME);
+function notePlay(id){ ME.recent = [id].concat(ME.recent.filter(x => x !== id)).slice(0, 12); ME.plays[id] = (ME.plays[id] || 0) + 1; saveMe(); }
+
+// 方塊頭像：顏色由名字決定
+function hashStr(s){ let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const SKINS = ['#ffcc99','#f2c28c','#d9a066','#a86b3c','#7a4a2a','#ffe0b8','#f5d33c'];
+const SHIRTS = ['#e53935','#1e88e5','#43a047','#8e24aa','#fb8c00','#00acc1','#3949ab','#d81b60','#6d4c41','#222'];
+function avatar(name, size, online){
+  const h = hashStr(String(name || '?').toLowerCase());
+  return `<div class="av" style="width:${size}px;height:${size}px;--sk:${SKINS[h % SKINS.length]};--sh:${SHIRTS[(h >>> 5) % SHIRTS.length]}"><div class="hd"></div><div class="mo"></div><div class="bd"></div>${online ? '<div class="dot"></div>' : ''}</div>`;
+}
+function coverHTML(g, big){
+  return `<div class="cover" style="--c:${g.c};--c2:${g.c2}">${g.isNew ? '<span class="flag">NEW</span>' : g.hot ? '<span class="flag hot">熱門</span>' : ''}<span class="em">${g.em}</span>${g.shots ? `<img src="covers/${g.id}.jpg" alt="" loading="${big ? 'eager' : 'lazy'}" onerror="this.remove()">` : ''}</div>`;
+}
+const shotSrc = (g, i) => 'covers/' + g.id + (i ? '-' + (i + 1) : '') + '.jpg';
+function galleryHTML(g){
+  if (!g.shots || g.shots < 2) return coverHTML(g, true);
+  let h = `<div class="gal" data-gal="${g.id}" data-i="0"><div class="cover" style="--c:${g.c};--c2:${g.c2}"><span class="em">${g.em}</span>`;
+  for (let i = 0; i < g.shots; i++) h += `<img src="${shotSrc(g, i)}" alt="" class="${i ? '' : 'on'}" onerror="this.remove()">`;
+  h += `<button class="gArr l" data-gn="-1" aria-label="上一張">‹</button><button class="gArr r" data-gn="1" aria-label="下一張">›</button></div><div class="gDots">`;
+  for (let i = 0; i < g.shots; i++) h += `<button class="${i ? '' : 'on'}" data-gi="${i}"><img src="${shotSrc(g, i)}" alt=""></button>`;
+  return h + '</div></div>';
+}
+function galGo(gal, i){
+  const imgs = gal.querySelectorAll('.cover img'), dots = gal.querySelectorAll('.gDots button'), n = dots.length;
+  i = (i + n) % n; gal.dataset.i = i;
+  imgs.forEach((im, k) => im.classList.toggle('on', k === i)); dots.forEach((d, k) => d.classList.toggle('on', k === i));
+}
+function tileHTML(g){
+  const n = ME.plays[g.id];
+  return `<a class="tile" href="#/game/${g.id}">${coverHTML(g)}<div class="nm">${esc(g.name)}</div><div class="meta"><span>${esc(g.genre)}</span>${n ? `<span>▶ ${n}</span>` : ''}</div></a>`;
+}
+let rowSeq = 0;
+function rowHTML(title, list, more){
+  if (!list.length) return '';
+  const id = 'r' + (++rowSeq);
+  return `<section class="row"><div class="rowHead"><h2>${title}</h2>${more ? `<a class="see" href="${more}">查看全部 ›</a>` : ''}<div class="arrows"><button data-sc="${id}" data-d="-1" aria-label="往左">‹</button><button data-sc="${id}" data-d="1" aria-label="往右">›</button></div></div><div class="strip" id="${id}">${list.map(tileHTML).join('')}</div></section>`;
+}
+
+// ===================== 雲端帳號（和競技對決 ARENA、方塊世界同一個 Firebase） =====================
+const FB_CFG = { apiKey:'AIzaSyDCvPT1HVRj6dc8wtkkFKPlulUjHIpWlCA', projectId:'rivals-online' };
+const NAME_RE = /^[A-Za-z0-9_㐀-鿿]{3,16}$/;
+const FB_ERR = { EMAIL_EXISTS:'這個名稱已經有人用了', INVALID_LOGIN_CREDENTIALS:'帳號或密碼錯誤', INVALID_PASSWORD:'帳號或密碼錯誤', EMAIL_NOT_FOUND:'帳號或密碼錯誤',
+  WEAK_PASSWORD:'密碼至少 6 個字', TOO_MANY_ATTEMPTS_TRY_LATER:'嘗試太多次，請稍後再試', USER_DISABLED:'這個帳號已被停用', PERMISSION_DENIED:'雲端拒絕存取',
+  TOKEN_EXPIRED:'登入已過期，請重新登入', INVALID_REFRESH_TOKEN:'登入已過期，請重新登入', RESOURCE_EXHAUSTED:'今天的雲端免費使用量用完了，晚點再試' };
+const errText = e => e && e.net ? '無法連線到雲端，請檢查網路' : typeof e === 'string' ? e : FB_ERR[e && e.code] || ('雲端錯誤：' + ((e && e.code) || e));
+async function sha256hex(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+async function fbEmail(k){ k = String(k).toLowerCase(); const h = [...new TextEncoder().encode(k)].map(b => b.toString(16).padStart(2,'0')).join(''); return (h.length <= 62 ? 'u' + h : 'h' + (await sha256hex(k)).slice(0,60)) + '@rivals-arena.app'; }
+const fbPw = pw => { pw = String(pw); return pw.length < 6 ? pw + '·rvl-legacy' : pw; };
+async function fbFetch(url, opt){
+  let r; try { r = await fetch(url, opt); } catch(e) { throw {net:1}; }
+  let j = {}; try { j = await r.json(); } catch(e) {}
+  if (!r.ok) { const er = (Array.isArray(j) ? j[0] && j[0].error : j.error) || {}; const m = String(er.message || ''); throw { code: /^[A-Z_]+(\s|:|$)/.test(m) ? m.split(/[\s:]/)[0] : (er.status || 'HTTP_' + r.status), status: r.status }; }
+  return j;
+}
+const fbKey = () => '?key=' + encodeURIComponent(FB_CFG.apiKey);
+const FS = 'https://firestore.googleapis.com/v1/projects/' + FB_CFG.projectId + '/databases/(default)/documents';
+const fsVal = v => typeof v === 'number' ? {integerValue:String(Math.round(v))} : typeof v === 'boolean' ? {booleanValue:v} : {stringValue:String(v)};
+const fsFields = o => { const f = {}; for (const k in o) f[k] = fsVal(o[k]); return f; };
+const fsRead = doc => { const o = {}; const f = (doc && doc.fields) || {}; for (const k in f) o[k] = f[k].stringValue != null ? f[k].stringValue : f[k].integerValue != null ? +f[k].integerValue : f[k].booleanValue; return o; };
+
+const Cloud = {
+  S: null, friends: [], online: {}, reqs: [], lv: null, timer: null, err: '', ready: false,
+  // 自動沿用 ARENA 或方塊世界已經登入的帳號
+  boot(){
+    let s = lsGet('ds_cloud', null);
+    if (!s && !lsGet('ds_noauto', false)) {
+      for (const k of ['rvl_cloud','bwd_cloud']) {
+        let v = lsGet(k, null); if (!v) try { v = JSON.parse(sessionStorage.getItem(k) || 'null'); } catch(e) {}
+        if (v && v.uid && v.rt && v.name) { s = v; break; }
+      }
+    }
+    if (s && s.uid && s.rt) { this.S = {uid:s.uid, rt:s.rt, name:s.name || 'Player'}; this.start(); }
+    this.ready = true;
+  },
+  async token(force){
+    const S = this.S; if (!S) throw '請先登入';
+    if (!force && S.id && Date.now() < S.exp) return S.id;
+    const j = await fbFetch('https://securetoken.googleapis.com/v1/token' + fbKey(), {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'grant_type=refresh_token&refresh_token=' + encodeURIComponent(S.rt)});
+    S.id = j.id_token; S.rt = j.refresh_token; S.exp = Date.now() + (+j.expires_in || 3600) * 1000 - 60000; S.uid = j.user_id;
+    lsSet('ds_cloud', {uid:S.uid, rt:S.rt, name:S.name});
+    return S.id;
+  },
+  async fs(method, path, body){
+    for (let i = 0; ; i++) {
+      const tok = await this.token(i > 0);
+      try { return await fbFetch(FS + path, {method, headers:Object.assign({Authorization:'Bearer ' + tok}, body ? {'Content-Type':'application/json'} : {}), body: body ? JSON.stringify(body) : undefined}); }
+      catch(e) { if (e && e.status === 401 && i === 0) continue; throw e; }
+    }
+  },
+  async login(name, pw, signup){
+    name = String(name || '').trim(); pw = String(pw || '');
+    if (!NAME_RE.test(name)) throw '名稱要 3–16 個字（英文、數字、底線或中文）';
+    if (signup && pw.length < 6) throw '密碼至少 6 個字';
+    if (!pw) throw '請輸入密碼';
+    const email = await fbEmail(name);
+    const j = await fbFetch('https://identitytoolkit.googleapis.com/v1/accounts:' + (signup ? 'signUp' : 'signInWithPassword') + fbKey(), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email, password: signup ? pw : fbPw(pw), returnSecureToken:true})});
+    this.S = {uid:j.localId, id:j.idToken, rt:j.refreshToken, exp:Date.now() + (+j.expiresIn || 3600) * 1000 - 60000, name};
+    lsSet('ds_cloud', {uid:this.S.uid, rt:this.S.rt, name}); lsSet('ds_noauto', null);
+    if (signup) { try { await this.fs('PATCH', '/names/' + encodeURIComponent(name.toLowerCase()), {fields:fsFields({uid:this.S.uid, name, email})}); } catch(e) {} }
+    this.start();
+  },
+  logout(){ this.stop(); this.S = null; this.friends = []; this.online = {}; this.reqs = []; this.lv = null; lsSet('ds_cloud', null); lsSet('ds_noauto', true); render(); },
+  start(){ this.stop(); this.loaded = false; this.poll(); this.timer = setInterval(() => this.poll(), 25000); },
+  stop(){ clearInterval(this.timer); this.timer = null; },
+  // 只更新 name / ts / friends，不會動到方塊世界的房間代碼
+  async pushMe(){ if (!this.S) return; await this.fs('PATCH', '/mc/' + this.S.uid + '?updateMask.fieldPaths=name&updateMask.fieldPaths=ts&updateMask.fieldPaths=friends', {fields:fsFields({name:this.S.name, ts:Date.now(), friends:JSON.stringify(this.friends)})}); },
+  async poll(){
+    if (!this.S) return;
+    try {
+      if (!this.loaded) {
+        try { const d = fsRead(await this.fs('GET', '/mc/' + this.S.uid)); this.friends = JSON.parse(d.friends || '[]'); } catch(e) { if (e && e.status === 404) this.friends = []; else throw e; }
+        try { const u = fsRead(await this.fs('GET', '/users/' + this.S.uid)); if (u.name) this.S.name = u.name; const p = JSON.parse(u.prof || 'null'); this.lv = p && p.lv || null; } catch(e) {}
+        this.loaded = true;
+      }
+      await this.pushMe();
+      this.online = {};
+      if (this.friends.length) {
+        const tok = await this.token();
+        const res = await fbFetch(FS + ':batchGet', {method:'POST', headers:{Authorization:'Bearer ' + tok, 'Content-Type':'application/json'}, body:JSON.stringify({documents:this.friends.map(f => 'projects/' + FB_CFG.projectId + '/databases/(default)/documents/mc/' + f.uid)})});
+        for (const r of res) if (r.found) this.online[r.found.name.split('/').pop()] = fsRead(r.found);
+      }
+      const tok = await this.token();
+      const rows = await fbFetch(FS + ':runQuery', {method:'POST', headers:{Authorization:'Bearer ' + tok, 'Content-Type':'application/json'}, body:JSON.stringify({structuredQuery:{from:[{collectionId:'mcinv'}], where:{fieldFilter:{field:{fieldPath:'toUid'}, op:'EQUAL', value:{stringValue:this.S.uid}}}, limit:20}})});
+      const reqs = [];
+      for (const r of rows) if (r.document) { const d = fsRead(r.document); d.doc = r.document.name.split('/documents')[1]; if (d.kind === 'friend' && !this.friends.find(f => f.uid === d.fromUid)) reqs.push(d); }
+      this.reqs = reqs; this.err = '';
+    } catch(e) {
+      this.err = errText(e);
+      if (e && /TOKEN|USER_|INVALID_REFRESH/.test(e.code || '')) { this.logout(); toast('登入已過期，請重新登入'); return; }
+    }
+    refreshLive();
+  },
+  isOnline(uid){ const d = this.online[uid]; return !!d && Date.now() - d.ts < 70000; },
+  status(uid){ const d = this.online[uid]; if (!this.isOnline(uid)) return d && d.ts ? '上次在線 ' + ago(d.ts) : '離線'; return d.room ? '在方塊世界房間 ' + d.room : '在線上'; },
+  async addFriend(name){
+    name = String(name || '').trim().replace(/^@/, '');
+    if (!this.S) throw '請先登入';
+    if (!NAME_RE.test(name)) throw 'ID 格式不對（3–16 字：英數、底線或中文）';
+    if (name.toLowerCase() === this.S.name.toLowerCase()) throw '不能加自己';
+    if (this.friends.find(f => f.name.toLowerCase() === name.toLowerCase())) throw '已經是好友了';
+    let d;
+    try { d = fsRead(await this.fs('GET', '/names/' + encodeURIComponent(name.toLowerCase()))); } catch(e) { if (e && e.status === 404) throw '找不到「' + name + '」這個玩家'; throw e; }
+    if (!d.uid) throw '找不到「' + name + '」這個玩家';
+    this.friends.push({uid:d.uid, name:d.name || name});
+    await this.pushMe();
+    await this.fs('POST', '/mcinv', {fields:fsFields({toUid:d.uid, fromUid:this.S.uid, fromName:this.S.name, kind:'friend', code:'', ts:Date.now()})}).catch(() => {});
+    this.poll();
+  },
+  async removeFriend(uid){ this.friends = this.friends.filter(f => f.uid !== uid); await this.pushMe(); render(); },
+  async accept(doc){ const r = this.reqs.find(x => x.doc === doc); if (!r) return; if (!this.friends.find(f => f.uid === r.fromUid)) { this.friends.push({uid:r.fromUid, name:r.fromName}); await this.pushMe(); } await this.fs('DELETE', doc).catch(() => {}); this.reqs = this.reqs.filter(x => x.doc !== doc); render(); this.poll(); },
+  async decline(doc){ await this.fs('DELETE', doc).catch(() => {}); this.reqs = this.reqs.filter(x => x.doc !== doc); render(); },
+};
+function ago(ts){ const s = (Date.now() - ts) / 1000; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' 分鐘前'; if (s < 86400) return Math.round(s / 3600) + ' 小時前'; return Math.round(s / 86400) + ' 天前'; }
+
+// ===================== 頁面 =====================
+function route(){
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, qs] = h.split('?');
+  const parts = path.split('/').filter(Boolean);
+  return { page: parts[0] || 'home', arg: parts[1] ? decodeURIComponent(parts[1]) : '', q: new URLSearchParams(qs || '').get('q') || '' };
+}
+const PAGES = {
+  home(){
+    const name = Cloud.S ? Cloud.S.name : '';
+    let h = `<div class="hello">${avatar(name || '訪客', 72)}<div><h1>${name ? '嗨，' + esc(name) + '！' : '歡迎來到死亡微笑遊戲大廳'}</h1><div class="sub">${name ? '今天想玩什麼？' : '打開就能玩，不用下載 · <a href="#/login" style="color:#fff;text-decoration:underline">登入</a>就能加好友'}</div></div></div>`;
+    if (Cloud.S) {
+      const fl = Cloud.friends.slice().sort((a, b) => Cloud.isOnline(b.uid) - Cloud.isOnline(a.uid));
+      h += `<section class="row"><div class="rowHead"><h2>好友（${fl.length}）</h2><a class="see" href="#/friends">查看全部 ›</a></div><div class="friendsStrip"><a class="fr" href="#/friends"><div class="addFr">＋</div>加好友</a>${fl.map(f => `<a class="fr" href="#/friends">${avatar(f.name, 64, Cloud.isOnline(f.uid))}<div class="nm">${esc(f.name)}</div></a>`).join('')}</div></section>`;
+    }
+    h += rowHTML('繼續玩', ME.recent.map(id => BYID[id]).filter(Boolean));
+    h += rowHTML('為你推薦', GAMES, '#/discover');
+    h += rowHTML('最新遊戲', GAMES.filter(g => g.isNew || g.hot));
+    h += rowHTML('和朋友一起玩', GAMES.filter(g => g.tags.includes('online')), '#/discover/online');
+    h += rowHTML('恐怖', GAMES.filter(g => g.tags.includes('horror')), '#/discover/horror');
+    h += rowHTML('射擊與戰鬥', GAMES.filter(g => g.tags.includes('fps')), '#/discover/fps');
+    h += rowHTML('我的收藏', ME.fav.map(id => BYID[id]).filter(Boolean), '#/favorites');
+    return h;
+  },
+  discover(r){
+    const f = CATS.find(c => c[0] === r.arg) ? r.arg : 'all';
+    const list = f === 'all' ? GAMES : GAMES.filter(g => g.tags.includes(f));
+    return `<h1 class="pg">探索</h1><div class="chips">${CATS.map(c => `<button class="${c[0] === f ? 'on' : ''}" data-go="#/discover${c[0] === 'all' ? '' : '/' + c[0]}">${c[1]}</button>`).join('')}</div><div class="grid">${list.map(tileHTML).join('')}</div>`;
+  },
+  favorites(){
+    const list = ME.fav.map(id => BYID[id]).filter(Boolean);
+    return `<h1 class="pg">⭐ 我的收藏</h1>${list.length ? `<div class="grid">${list.map(tileHTML).join('')}</div>` : '<p class="empty">還沒有收藏的遊戲。在遊戲頁面按「⭐ 收藏」就會出現在這裡。</p>'}`;
+  },
+  search(r){
+    const q = r.q.trim();
+    const list = q ? findGames(q) : GAMES;
+    return `<h1 class="pg">${q ? '「' + esc(q) + '」的搜尋結果' : '搜尋'}</h1>${q && !list.length ? '<p class="empty">找不到符合的遊戲，換個關鍵字試試看。</p>' : `<div class="grid">${list.map(tileHTML).join('')}</div>`}`;
+  },
+  game(r){
+    const g = BYID[r.arg]; if (!g) return '<h1 class="pg">找不到這個遊戲</h1><a class="btn" href="#/">回首頁</a>';
+    document.title = g.name + ' · 死亡微笑遊戲大廳';
+    const fav = ME.fav.includes(g.id), v = ME.vote[g.id] || 0, n = ME.plays[g.id] || 0;
+    const more = GAMES.filter(x => x.id !== g.id && x.tags.some(t => g.tags.includes(t) && t !== 'solo')).concat(GAMES.filter(x => x.id !== g.id)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+    return `<div class="gtop">${galleryHTML(g)}<div class="gside">
+      <div class="sub2">${esc(g.sub)}</div><h1>${esc(g.name)}</h1><div class="by">作者 <b>@死亡微笑</b></div>
+      <div class="playBtns">${g.plays.map(p => `<a class="playBtn${p.alt ? ' alt' : ''}" href="${p.h}" data-play="${g.id}">▶${g.plays.length > 1 ? ' <small>' + esc(p.l) + '</small>' : ''}</a>`).join('')}</div>
+      <div class="acts"><button class="fav${fav ? ' on' : ''}" data-fav="${g.id}">${fav ? '★' : '☆'} 收藏</button><button class="up${v === 1 ? ' on' : ''}" data-vote="1" data-id="${g.id}">👍</button><button class="dn${v === -1 ? ' on' : ''}" data-vote="-1" data-id="${g.id}">👎</button><button data-share="${g.id}">🔗 分享</button></div>
+    </div></div>
+    <div class="tabs"><button class="on">關於</button></div>
+    <div class="desc">${esc(g.desc)}</div>${g.warn ? `<div class="warn">${esc(g.warn)}</div>` : ''}
+    <div class="feat">${g.feat.map(x => `<span>${esc(x)}</span>`).join('')}</div>
+    <div class="stats">
+      <div class="stat"><div class="k">類型</div><div class="v">${esc(g.genre)}</div></div>
+      <div class="stat"><div class="k">人數</div><div class="v">${esc(g.players)}</div></div>
+      <div class="stat"><div class="k">畫面</div><div class="v">${esc(g.view)}</div></div>
+      <div class="stat"><div class="k">存檔</div><div class="v">${esc(g.save)}</div></div>
+      <div class="stat"><div class="k">你玩過</div><div class="v">${n} 次</div></div>
+      <div class="stat"><div class="k">平台</div><div class="v">電腦・手機</div></div>
+    </div>
+    <div style="height:30px"></div>${rowHTML('你可能也會喜歡', more)}`;
+  },
+  profile(){
+    if (!Cloud.S) return loginHTML('登入後就有自己的個人檔案');
+    const nm = Cloud.S.name;
+    const played = Object.keys(ME.plays).filter(id => BYID[id]).length;
+    return `<div class="phead">${avatar(nm, 120, true)}<div style="flex:1;min-width:200px"><h1>${esc(nm)}</h1><div class="at">@${esc(nm)}</div>
+      <div class="pstats"><div><b>${Cloud.friends.length}</b>好友</div><div><b>${Cloud.lv != null ? Cloud.lv : '—'}</b>ARENA 等級</div><div><b>${ME.fav.length}</b>收藏</div><div><b>${played}</b>玩過的遊戲</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="#/friends">👥 好友</a><button class="btn red" data-logout>登出</button></div></div>
+      ${rowHTML('最近玩過', ME.recent.map(id => BYID[id]).filter(Boolean)) || '<section class="row"><div class="rowHead"><h2>最近玩過</h2></div><p class="empty">還沒玩過任何遊戲，去<a href="#/" style="text-decoration:underline">首頁</a>挑一個吧！</p></section>'}
+      ${rowHTML('我的收藏', ME.fav.map(id => BYID[id]).filter(Boolean))}`;
+  },
+  friends(){
+    if (!Cloud.S) return loginHTML('登入後就能加好友，看朋友在不在線上');
+    const fl = Cloud.friends.slice().sort((a, b) => Cloud.isOnline(b.uid) - Cloud.isOnline(a.uid));
+    const onl = fl.filter(f => Cloud.isOnline(f.uid)).length;
+    return `<h1 class="pg">好友</h1>
+      <div class="card"><h2>加好友</h2><form class="inRow" data-form="add"><input class="inp" name="fid" placeholder="輸入對方的 ID（例如 deathsmile）" maxlength="17" autocomplete="off"><button class="btn blue" type="submit">送出邀請</button></form><div class="msg" id="addMsg"></div></div>
+      ${Cloud.reqs.length ? `<div class="card"><h2>好友邀請（${Cloud.reqs.length}）</h2><div class="flist">${Cloud.reqs.map(r => `<div class="fitem">${avatar(r.fromName, 44)}<div><div class="n">${esc(r.fromName)}</div><div class="s">想加你好友</div></div><div class="r"><button data-acc="${esc(r.doc)}">接受</button><button data-dec="${esc(r.doc)}">忽略</button></div></div>`).join('')}</div></div>` : ''}
+      <div class="card"><h2>我的好友（${fl.length}）· <span style="color:var(--green2)">${onl} 人在線上</span></h2>${Cloud.err ? `<div class="msg err">${esc(Cloud.err)}</div>` : ''}
+      ${fl.length ? `<div class="flist">${fl.map(f => `<div class="fitem">${avatar(f.name, 44, Cloud.isOnline(f.uid))}<div style="min-width:0"><div class="n">${esc(f.name)}</div><div class="s${Cloud.isOnline(f.uid) ? ' on' : ''}">${esc(Cloud.status(f.uid))}</div></div><div class="r"><button data-rm="${esc(f.uid)}" data-nm="${esc(f.name)}" title="刪除好友">✕</button></div></div>`).join('')}</div>` : '<p class="empty">還沒有好友，在上面輸入朋友的 ID 加他吧！</p>'}
+      <p class="empty" style="margin-top:10px">好友名單和「方塊世界 Online」是同一份，在這裡加的好友，進方塊世界也看得到。</p></div>`;
+  },
+  login(){ return Cloud.S ? (location.hash = '#/profile', '') : loginHTML(''); },
+};
+function loginHTML(why){
+  return `<div class="login card"><div class="lg">😈</div><h1>登入死亡微笑</h1><p class="n">${why ? esc(why) + '<br>' : ''}和競技對決 ARENA、方塊世界用同一個帳號</p>
+    <form data-form="login"><input class="inp" name="n" placeholder="使用者名稱" maxlength="16" autocomplete="username"><input class="inp" name="p" type="password" placeholder="密碼" autocomplete="current-password">
+    <button class="btn blue" type="submit" data-mode="in">登入</button><button class="btn" type="submit" data-mode="up" style="margin-top:8px">建立新帳號</button></form><div class="msg" id="loginMsg"></div></div>`;
+}
+function findGames(q){
+  q = q.toLowerCase();
+  return GAMES.filter(g => [g.name, g.sub, g.genre, g.short, g.id, ...g.feat].join(' ').toLowerCase().includes(q));
+}
+
+// ===================== 繪製 =====================
+let lastRender = '';
+function render(){
+  const r = route();
+  if (r.page !== 'game') document.title = '死亡微笑遊戲大廳';
+  rowSeq = 0;
+  const fn = PAGES[r.page] || PAGES.home;
+  const html = fn(r);
+  if (html !== lastRender) { $('#view').innerHTML = html; lastRender = html; }
+  const nav = r.page === 'game' || r.page === 'login' ? '' : r.page;
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === nav));
+  if (r.page === 'search') $('#q').value = r.q;
+  renderMe();
+}
+function renderMe(){
+  $('#meSlot').innerHTML = Cloud.S ? `<a class="me" href="#/profile">${avatar(Cloud.S.name, 34)}<span class="t">${esc(Cloud.S.name)}</span></a>` : '<a class="loginBtn" href="#/login">登入</a>';
+  $('#reqBadge').innerHTML = Cloud.reqs.length ? ` <b style="margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:0 7px">${Cloud.reqs.length}</b>` : '';
+}
+// 好友狀態更新時，只在不會打斷輸入的頁面重畫
+function refreshLive(){
+  const p = route().page;
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.id !== 'q';
+  if (!typing && ['home','friends','profile'].includes(p)) render(); else renderMe();
+}
+
+// ===================== 事件 =====================
+addEventListener('hashchange', () => { document.body.classList.remove('sideOpen'); lastRender = ''; render(); scrollTo(0, 0); });
+$('#menuBtn').onclick = () => document.body.classList.toggle('sideOpen');
+$('#scrim').onclick = () => document.body.classList.remove('sideOpen');
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-gn],[data-gi],[data-sc],[data-go],[data-play],[data-fav],[data-vote],[data-share],[data-logout],[data-acc],[data-dec],[data-rm]');
+  if (!t) return;
+  const d = t.dataset;
+  if (d.gn || d.gi) { const gal = t.closest('.gal'); galGo(gal, d.gi != null ? +d.gi : +gal.dataset.i + (+d.gn)); }
+  else if (d.sc) { const s = document.getElementById(d.sc); s.scrollBy({left: s.clientWidth * 0.8 * (+d.d)}); }
+  else if (d.go) location.hash = d.go;
+  else if (d.play) notePlay(d.play);
+  else if (d.fav) { const i = ME.fav.indexOf(d.fav); if (i < 0) { ME.fav.unshift(d.fav); toast('⭐ 已加入收藏'); } else { ME.fav.splice(i, 1); toast('已取消收藏'); } saveMe(); render(); }
+  else if (d.vote) { const v = +d.vote; ME.vote[d.id] = ME.vote[d.id] === v ? 0 : v; saveMe(); render(); }
+  else if (d.share) { const url = location.href.split('#')[0] + '#/game/' + d.share; try { await navigator.clipboard.writeText(url); toast('🔗 已複製連結'); } catch(_) { prompt('複製這個連結：', url); } }
+  else if (d.logout) { Cloud.logout(); location.hash = '#/'; toast('已登出'); }
+  else if (d.acc) { try { await Cloud.accept(d.acc); toast('✅ 已加為好友'); } catch(err) { toast(errText(err)); } }
+  else if (d.dec) Cloud.decline(d.dec);
+  else if (d.rm) { if (confirm('刪除好友「' + d.nm + '」？')) Cloud.removeFriend(d.rm); }
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target; e.preventDefault();
+  if (f.dataset.form === 'login') {
+    const up = e.submitter && e.submitter.dataset.mode === 'up', m = $('#loginMsg');
+    m.className = 'msg'; m.textContent = up ? '建立帳號中…' : '登入中…';
+    f.querySelectorAll('button').forEach(b => b.disabled = true);
+    try { await Cloud.login(f.n.value, f.p.value, up); toast(up ? '🎉 帳號建立好了！' : '👋 歡迎回來，' + Cloud.S.name); lastRender = ''; if (route().page === 'login') location.hash = '#/'; else render(); }
+    catch(err) { m.className = 'msg err'; m.textContent = errText(err); f.querySelectorAll('button').forEach(b => b.disabled = false); }
+  } else if (f.dataset.form === 'add') {
+    const m = $('#addMsg'), v = f.fid.value; m.className = 'msg'; m.textContent = '尋找中…';
+    try { await Cloud.addFriend(v); m.className = 'msg ok'; m.textContent = '✅ 已加「' + v.trim() + '」為好友，也送出了邀請'; f.fid.value = ''; setTimeout(() => { lastRender = ''; render(); }, 1200); }
+    catch(err) { m.className = 'msg err'; m.textContent = errText(err); }
+  }
+});
+
+// 搜尋列：打字時顯示建議，Enter 進搜尋頁
+const q = $('#q'), sugg = $('#sugg'); let hl = -1;
+function showSugg(){
+  const v = q.value.trim(); hl = -1;
+  if (!v) { sugg.style.display = 'none'; return; }
+  const list = findGames(v).slice(0, 6);
+  sugg.innerHTML = list.map(g => `<a href="#/game/${g.id}"><span class="mini" style="background:linear-gradient(135deg,${g.c},${g.c2});display:grid;place-items:center">${g.em}</span>${esc(g.name)}</a>`).join('') + `<a href="#/search?q=${encodeURIComponent(v)}">🔍 搜尋「${esc(v)}」</a>`;
+  sugg.style.display = 'block';
+}
+q.addEventListener('input', showSugg);
+q.addEventListener('focus', showSugg);
+q.addEventListener('blur', () => setTimeout(() => sugg.style.display = 'none', 150));
+q.addEventListener('keydown', e => {
+  const items = sugg.querySelectorAll('a');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach((a, i) => a.classList.toggle('hl', i === hl)); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (hl >= 0 && items[hl]) location.hash = items[hl].getAttribute('href'); else location.hash = '#/search?q=' + encodeURIComponent(q.value.trim()); sugg.style.display = 'none'; q.blur(); }
+  else if (e.key === 'Escape') { sugg.style.display = 'none'; q.blur(); }
+});
+// 手機底部的「搜尋」：直接把焦點放到搜尋列
+addEventListener('hashchange', () => { if (route().page === 'search' && !route().q && innerWidth <= 760) setTimeout(() => q.focus(), 50); });
+
+Cloud.boot();
+render();
+</script>
+</body>
+</html>
