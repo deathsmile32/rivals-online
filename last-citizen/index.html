@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>活下去</title>
+<meta name="claude:search" content="A 3D first-person zombie survival game with blocky Minecraft-style graphics. The player wakes in an escape pod in snowy Swiss mountains, meets a Swiss soldier, chooses a dialogue option, defends a checkpoint with a pistol, then rides a truck to an airport. Story-driven FPS chapter one.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:none}
+.ov.on{display:flex}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20}
+/* 標題 */
+#title{z-index:40;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(10,16,26,.55),rgba(10,16,26,.85))}
+#title h1{font-size:clamp(56px,12vw,120px);letter-spacing:.25em;font-weight:900;text-shadow:0 4px 30px #000;margin-left:.25em}
+#title h2{font-size:20px;color:#b8c6d6;letter-spacing:.4em;margin:6px 0 34px}
+#title .chs{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#title #play2{background:rgba(40,70,120,.9)}
+#title #play3{background:rgba(60,100,80,.9)}
+#title #play4{background:rgba(150,90,30,.9)}
+#title #play5{background:rgba(170,40,30,.9)}
+#title .chs button{font-size:18px;padding:12px 26px}
+#title button,.btn{font:inherit;font-size:22px;font-weight:700;padding:14px 46px;border:2px solid #fff;background:rgba(200,40,40,.85);color:#fff;border-radius:6px;cursor:pointer;letter-spacing:.2em}
+#title button:hover,.btn:hover{background:#e03a3a}
+#title label{margin-top:22px;color:#cfd8e2;font-size:15px;cursor:pointer}
+#help{margin-top:18px;color:#93a4b6;font-size:14px;text-align:center;line-height:1.8}
+/* 信 */
+#letter{z-index:25;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(#1a1a1a,#000)}
+#paper{width:min(760px,92vw);max-height:84vh;overflow:hidden;background:#f7f5ef;color:#1d1d24;padding:44px 46px 30px;border-radius:3px;box-shadow:0 10px 50px #000;position:relative;
+ background-image:repeating-linear-gradient(transparent 0 33px,#d8dde6 33px 34px);font-family:"Kaiti TC","BiauKai","DFKai-SB","STKaiti","KaiTi",serif;transform:rotate(-.6deg)}
+#paper:before{content:"";position:absolute;left:0;right:0;top:8px;height:14px;background:radial-gradient(circle at 50% 50%,#555 4px,transparent 5px) 0 0/44px 14px repeat-x;opacity:.55}
+#lbody p{font-size:clamp(15px,2.3vw,20px);line-height:34px;margin-bottom:6px;opacity:0;animation:inkin 1.6s forwards}
+#letter.all #lbody p{animation-delay:0s!important;animation-duration:.3s}
+#lbody .sign{text-align:right;margin-top:10px}
+#lbody .sign span{font-family:"Segoe Script","Brush Script MT",cursive;font-size:1.15em}
+@keyframes inkin{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+#lhint{margin-top:16px;color:#888;font-size:14px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+body.ride #obj,body.ride #ammo,body.ride #cross,body.ride #hp{display:none!important}
+#obj{position:absolute;left:18px;top:16px;background:rgba(0,0,0,.45);padding:8px 14px;border-left:4px solid #e0403a;font-size:17px;border-radius:2px}
+#obj:empty{display:none}
+#obj b{color:#ffcf6a;margin-right:4px}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 18px;border-radius:4px;font-size:17px;opacity:0;transition:opacity .3s}
+#toast.on{opacity:1}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+#cross:before,#cross:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
+#cross:before{left:10px;top:0;width:2px;height:22px;clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%)}
+#cross:after{top:10px;left:0;height:2px;width:22px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,0 0,65% 0,100% 0,100% 100%,65% 100%)}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;
+ background:linear-gradient(45deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46% 54%,transparent 54%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
+#hitm.on{animation:hm .25s}
+#hitm.head{background:linear-gradient(45deg,transparent 44%,#ff4040 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#ff4040 44% 56%,transparent 56%)}
+@keyframes hm{from{opacity:1}to{opacity:0}}
+#ammo{position:absolute;right:24px;bottom:22px;font-size:22px;text-align:right;text-shadow:0 2px 4px #000}
+#ammo b{font-size:44px}
+#ammo small{display:block;font-size:14px;color:#c9d3dd}
+#hp{position:absolute;left:24px;bottom:26px;width:240px;height:14px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.7);border-radius:3px}
+#hpbar{height:100%;background:linear-gradient(90deg,#c62828,#ef5350);transition:width .15s}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:19px;text-shadow:0 2px 4px #000;background:rgba(0,0,0,.35);padding:4px 14px;border-radius:4px}
+#prompt:empty{display:none}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(180,0,0,.85));opacity:0}
+/* 對話 */
+#dlg{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);width:min(820px,94vw);background:rgba(8,10,14,.82);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:16px 22px 18px;z-index:30;display:none;pointer-events:auto}
+#dlg.on{display:block}
+#dname{font-weight:800;color:#ffcf6a;font-size:17px;margin-bottom:6px;min-height:4px}
+#dname.me{color:#8fc8ff}
+#dname.loud+#dtext{font-size:34px;color:#ff6a5a;font-weight:900}
+#dname.narr+#dtext{color:#bfc7cf;font-style:italic}
+#dtext{font-size:21px;line-height:1.6;min-height:34px}
+#dmore{position:absolute;right:16px;bottom:8px;font-size:13px;color:#aaa;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#choices{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);flex-direction:column;gap:14px;z-index:35;width:min(460px,90vw)}
+#choices button{font:inherit;font-size:21px;text-align:left;padding:14px 18px;background:rgba(10,14,20,.88);color:#fff;border:2px solid rgba(255,255,255,.5);border-radius:6px;cursor:pointer}
+#choices button:hover{border-color:#ffcf6a;background:rgba(40,34,20,.9)}
+#choices button span{display:inline-block;width:30px;height:30px;line-height:28px;text-align:center;border:2px solid #ffcf6a;color:#ffcf6a;border-radius:4px;margin-right:12px;font-weight:900}
+/* 暫停／死亡／結束 */
+#pause,#dead,#end{z-index:45;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.7);text-align:center}
+#pause{cursor:pointer;font-size:26px}
+#pause small{font-size:15px;color:#aaa;margin-top:10px}
+#dead{background:radial-gradient(rgba(60,0,0,.7),rgba(0,0,0,.92))}
+#dead h1{font-size:54px;color:#ff5a4a;margin-bottom:8px}
+#dead p{color:#ccc;margin-bottom:26px}
+#end{background:#000}
+#end h1{font-size:46px;letter-spacing:.15em}
+#end h2{font-size:20px;color:#b8c6d6;margin:14px 0 6px;font-weight:400}
+#end p{color:#8fa0b2;margin-bottom:30px}
+#end .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+#end a.btn{text-decoration:none;background:rgba(40,60,90,.85)}
+#ammo .slots{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
+#ammo .slots span{font-size:12px;padding:3px 7px;background:rgba(0,0,0,.45);border-radius:3px;color:#aaa}
+#ammo .slots span.on{color:#fff;background:rgba(200,60,50,.7)}
+#ammo i{font-style:normal;font-size:12px;background:#ffcf6a;color:#222;padding:1px 5px;border-radius:3px;margin-left:4px}
+#wallhp{position:absolute;left:50%;top:16px;transform:translateX(-50%);text-align:center;font-size:14px;text-shadow:0 1px 3px #000}
+#wallhp>div{width:300px;height:12px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.7);border-radius:3px;margin-top:4px}
+#wallbar{height:100%;background:linear-gradient(90deg,#7a8a9a,#c8d4e0);transition:width .2s}
+#flash{position:fixed;inset:0;width:100%;height:100%;z-index:22;pointer-events:none;opacity:0;filter:blur(3px) contrast(1.2)}
+#doc{z-index:46;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.75);cursor:pointer}
+#docp{width:min(560px,92vw);background:#f3efe4;color:#222;padding:30px 34px;border-radius:3px;font-size:16px;line-height:1.8;box-shadow:0 10px 40px #000;font-family:"Courier New","Noto Sans TC",monospace;transform:rotate(.8deg)}
+#docp h3{font-size:20px;border-bottom:2px solid #222;margin-bottom:10px}
+#docp .st{display:inline-block;border:3px solid #b02020;color:#b02020;padding:2px 10px;font-weight:900;transform:rotate(-8deg);margin-top:10px}
+#docp mark{background:#ffe680}
+#doc small{margin-top:14px;color:#aaa}
+.chcard{position:fixed;inset:0;z-index:24;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .8s;pointer-events:none;text-align:center}
+.chcard.on{opacity:1}
+.chcard div{font-size:clamp(34px,6vw,60px);font-weight:900;letter-spacing:.15em}
+.chcard small{margin-top:12px;font-size:18px;color:#b8c6d6;letter-spacing:.1em}
+/* 手機按鈕 */
+#touch{display:none}
+body.touch #touch{display:block}
+#joy{position:fixed;left:26px;bottom:26px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);z-index:12}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.45)}
+.tb{position:fixed;z-index:12;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);color:#fff;font:inherit;font-size:14px;font-weight:700}
+.tb.act{background:rgba(255,207,106,.45)}
+#tFire{right:28px;bottom:110px;width:84px;height:84px;background:rgba(220,60,50,.4)}
+#tSwap{right:212px;bottom:72px;font-size:12px}#tHorse{right:212px;bottom:228px;font-size:13px;background:rgba(150,90,30,.5)}#tMode{right:212px;bottom:150px;font-size:12px}
+#tAds{right:124px;bottom:150px}#tReload{right:124px;bottom:72px}#tUse{right:36px;bottom:210px}#tJump{right:36px;bottom:26px;width:56px;height:56px}
+body.touch #hp{bottom:auto;top:62px;left:18px;width:180px}
+body.touch #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:10px;text-align:center}
+body.touch #ammo b{font-size:30px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div id="obj"></div>
+  <div id="toast"></div>
+  <div id="cross" style="display:none"></div>
+  <div id="hitm"></div>
+  <div id="prompt"></div>
+  <div id="hp" style="display:none"><div id="hpbar"></div></div>
+  <div id="wallhp" style="display:none"><span>防線耐久</span><div><div id="wallbar"></div></div></div>
+  <div id="ammo" style="display:none"></div>
+  <div id="vig"></div>
+</div>
+<div id="dlg"><div id="dname"></div><div id="dtext"></div><div id="dmore">▼</div></div>
+<div id="choices" class="ov"></div>
+<div id="fade"></div>
+<canvas id="flash"></canvas>
+<div id="doc" class="ov"><div id="docp"></div><small>點一下關閉</small></div>
+<div id="letter" class="ov"><div id="paper"><div id="lbody"></div></div><div id="lhint"></div></div>
+<div id="title" class="ov">
+  <h1>活下去</h1>
+  <h2>第一章：瑞士</h2>
+  <div class="chs"><button id="play">第一章：瑞士</button><button id="play2">第二章：美國本土</button><button id="play3">第三章：俄羅斯東部</button><button id="play4">第四章：蒙古</button><button id="play5">第五章：中國</button></div>
+  <label><input type="checkbox" id="voiceOn"> 角色配音（各國語言）</label>
+  <label><input type="checkbox" id="low"> 低畫質（舊電腦用）</label>
+  <div id="help"></div>
+</div>
+<div id="pause" class="ov">已暫停<small>點一下繼續</small></div>
+<div id="dead" class="ov"><h1 id="deadT">你被咬了……</h1><p id="deadM">殭屍突破了檢查站。</p><button class="btn" id="retry">重新挑戰</button></div>
+<div id="end" class="ov">
+  <h1 id="endT">第一章　瑞士　完</h1>
+  <h2 id="endS">運輸機正飛往美國……</h2>
+  <p id="endN">下一章：美國本土</p>
+  <div class="row"><button class="btn" id="nextBtn">下一章 ▶</button><button class="btn" onclick="location.hash='';location.reload()">回主選單</button><a class="btn" href="../games/">回遊戲大廳</a></div>
+</div>
+<div id="touch">
+  <div id="joy"><div id="knob"></div></div>
+  <button class="tb" id="tFire">射擊</button>
+  <button class="tb" id="tAds">瞄準</button>
+  <button class="tb" id="tReload">換彈</button>
+  <button class="tb" id="tUse">E</button>
+  <button class="tb" id="tJump">跳</button>
+  <button class="tb" id="tSwap" style="display:none">換武器</button>
+  <button class="tb" id="tMode" style="display:none">連/單</button>
+  <button class="tb" id="tHorse" style="display:none">上馬</button>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/guns.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/world2.js"></script>
+<script src="js/world3.js"></script>
+<script src="js/world4.js"></script>
+<script src="js/world5.js"></script>
+<script src="js/story.js"></script>
+<script src="js/story2.js"></script>
+<script src="js/story3.js"></script>
+<script src="js/story4.js"></script>
+<script src="js/story5.js"></script>
+<script src="voice/lines.js"></script>
+<script src="js/voice.js"></script>
+<script>init(); setupTitle(); VO.init(); if (location.hash === '#ch2') { $('title').classList.remove('on'); startChapter2(); } else if (location.hash === '#ch3') { $('title').classList.remove('on'); startChapter3(); } else if (location.hash === '#ch4') { $('title').classList.remove('on'); startChapter4(); } else if (location.hash === '#ch5') { $('title').classList.remove('on'); startChapter5(); }</script>
+</body>
+</html>
