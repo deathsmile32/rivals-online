@@ -324,9 +324,14 @@ const GAMES = [
    short:'自動油門的街頭賽車，甩尾、跳台桶滾、完美氮氣和衝擊波。',
    desc:'自動油門的街頭賽車。\n\n甩尾、跳台桶滾、完美氮氣和衝擊波，把對手撞飛拿冠軍。3 條賽道、5 台車可以買。',
    feat:['👤 單人','💾 自動存檔','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../racer/'}]},
+  {id:'beat-dash', shots:3, name:'幻音衝刺', sub:'BEAT DASH', em:'🎵', c:'#c22fb4', c2:'#2450c8', tags:['solo','music'], isNew:true,
+   genre:'音樂節奏', players:'單人', view:'3D', save:'自動存檔',
+   short:'左右滑動，讓球跟著節拍踩磚塊。六種難度，還能用自己的歌玩。',
+   desc:'左右滑動，讓球跟著節拍踩磚塊，踩中正中央就是「完美」。\n\n從簡單到深淵六種難度，小心尖刺磚和會移動的磚。音樂庫可以試聽，也能加入自己的 MP3，遊戲會自動抓節拍排出關卡（歌只存在你的裝置）。',
+   feat:['👤 單人','🎧 用自己的歌玩','💾 自動存檔','📱 手機可玩'], plays:[{l:'開始遊戲',h:'../beat-dash/'}]},
 ];
 const BYID = Object.fromEntries(GAMES.map(g => [g.id, g]));
-const CATS = [['all','全部'],['online','線上多人'],['solo','單人'],['horror','恐怖'],['fps','射擊'],['race','賽車']];
+const CATS = [['all','全部'],['online','線上多人'],['solo','單人'],['horror','恐怖'],['fps','射擊'],['race','賽車'],['music','音樂']];
 
 // ===================== 小工具 =====================
 const $ = s => document.querySelector(s);

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>幻音衝刺</title>
+<meta name="claude:search" content="幻音衝刺, a neon 3D rhythm game in Traditional Chinese for phone and computer. Steer a bouncing ball left and right to land on tiles exactly on the beat, avoiding spiked tiles. Six selectable difficulty levels from 簡單 to 深淵, each with its own song and colours, plus a practice mode, a music library to preview songs, and a way to load your own audio file and get a level made from its beat. A tile-hop style music game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="左右滑動，讓球跟著 Funk 節拍踩磚塊。六種難度，還能用自己的歌玩。">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="flash"></div>
+
+<div id="hud" hidden>
+  <div class="bar"><i id="pfill"></i><span id="marks"></span></div>
+  <div class="row"><b id="pct">0%</b><span id="score">0</span><button id="bPause" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
+  <div id="combo"></div>
+  <div id="tip"></div>
+</div>
+
+<main id="menu">
+  <a class="home" href="../games/">← 遊戲大廳</a>
+  <h1>幻音衝刺</h1>
+  <div id="cards" role="radiogroup" aria-label="選擇難度"></div>
+  <button id="bPlay" class="go">開始</button>
+  <button id="bLib">音樂庫：試聽、用自己的歌玩</button>
+  <div class="opts">
+    <button id="bPrac" aria-pressed="false">練習模式</button>
+    <button id="bSnd" aria-pressed="true">聲音</button>
+    <button id="bHow">玩法</button>
+  </div>
+</main>
+
+<section id="lib" hidden>
+  <header><h2>音樂庫</h2><button id="lX" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button></header>
+  <div class="list">
+    <p id="lMsg" role="status" hidden></p>
+    <h3>所有人都能聽</h3>
+    <ul id="pub"></ul>
+    <h3>我的歌</h3>
+    <ul id="own"></ul>
+    <p id="ownE">選一首自己的 MP3，遊戲會自動抓節拍、排出磚塊。</p>
+    <label class="add">加入歌曲<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple></label>
+    <p class="note">你加的歌只存在這台裝置，不會上傳，別人看不到。</p>
+    <h3>推薦歌單</h3>
+    <p class="note">點歌名會開 YouTube 搜尋。有音檔的話，用上面的「加入歌曲」就能拿來玩。</p>
+    <ul id="rec"></ul>
+  </div>
+  <footer id="now" hidden>
+    <div id="nCov"></div>
+    <div class="mid"><b id="nT"></b><div class="sk"><span id="nC">0:00</span><input id="seek" type="range" min="0" max="100" value="0" aria-label="播放位置"><span id="nD"></span></div></div>
+    <button id="nB" aria-label="上一首"><svg viewBox="0 0 24 24"><path d="M6 5h3v14H6zM20 5v14L9 12z"/></svg></button><button id="nP"></button><button id="nN" aria-label="下一首"><svg viewBox="0 0 24 24"><path d="M15 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  </footer>
+</section>
+
+<section id="song" class="sheet" hidden>
+  <div id="sCov"></div>
+  <h2 id="sT"></h2>
+  <p id="sI"></p>
+  <div id="sDif" class="chips"></div>
+  <div id="sLen" class="chips"></div>
+  <button id="sGo" class="go">開始</button>
+  <div class="two"><button id="sHalf">拍點移半拍</button><button id="sDel">刪除這首</button><button id="sX">返回</button></div>
+</section>
+
+<section id="panel" class="sheet" hidden>
+  <h2 id="pT"></h2>
+  <div id="pBig"></div>
+  <p id="pS"></p>
+  <button id="bAgain" class="go">再來一次</button>
+  <button id="bMenu" class="alt">回選單</button>
+</section>
+
+<section id="how" class="sheet" hidden>
+  <h2>玩法</h2>
+  <dl>
+    <dt>操作</dt><dd>球會跟著節拍自動彈。手機左右滑動，電腦移動滑鼠或按 ← →，讓球落在磚塊上。</dd>
+    <dt>完美</dt><dd>踩中磚塊正中央就是「完美」，連續完美分數更高。黃色寶石加 5 分。</dd>
+    <dt>小心</dt><dd>有尖刺和叉叉的磚不能踩。另一種顏色的磚會左右移動，等它停下來那一刻落地。</dd>
+    <dt>練習模式</dt><dd>死掉會從這一段的開頭復活，不計入最佳紀錄。</dd>
+    <dt>對拍微調</dt><dd>用藍牙耳機覺得聲音比球慢，就按 ＋。</dd>
+  </dl>
+  <div class="lag"><button id="lagA" aria-label="減 20 毫秒">−</button><b id="lagV">0 毫秒</b><button id="lagB" aria-label="加 20 毫秒">＋</button></div>
+  <button id="bClose" class="go">知道了</button>
+</section>
+
+<script src="three.min.js"></script>
+<script src="core.js"></script>
+<script src="detect.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
