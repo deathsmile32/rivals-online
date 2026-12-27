@@ -113,23 +113,33 @@ function buildWorld(lv) {
 }
 
 /* ---------- 天空圖片：每首歌一張，只存在這個瀏覽器 ---------- */
-const skyT = {}, skyHas = new Set(); let skyNow = null, skyId = '';
-function fitSky() { // 圖片等比例放大到填滿畫面，多的裁掉
-  if (!skyNow) return; const i = skyNow.image, r = (i.width / i.height) / (innerWidth / innerHeight); skyNow.repeat.set(r > 1 ? 1 / r : 1, r > 1 ? 1 : r); skyNow.offset.set((1 - skyNow.repeat.x) / 2, (1 - skyNow.repeat.y) / 2);
+const skyT = {}, skyHas = new Set(); let skyNow = null, skyTexNow = null, skyId = '';
+const HOR = .555; // 地平線在畫面高度的位置：圖片只畫在這條線上面
+const skyY = id => { const v = (save.d.skyY || {})[id]; return v === undefined ? 40 : v; };
+function drawCrop(g, i, w, h, y) { const k = Math.max(w / i.width, h / i.height), iw = i.width * k, ih = i.height * k; g.drawImage(i, (w - iw) / 2, (h - ih) * y / 100, iw, ih); }
+function fitSky() {
+  if (skyTexNow) { skyTexNow.dispose(); skyTexNow = null; } if (!skyNow) return;
+  const q = Math.min(1, 1600 / Math.max(innerWidth, innerHeight)) * Math.min(devicePixelRatio || 1, 1.5), W0 = Math.max(2, Math.round(innerWidth * q)), H0 = Math.max(2, Math.round(innerHeight * q)), hz = Math.round(H0 * HOR), [d, m, a] = C;
+  skyTexNow = scene.background = tex(W0, H0, g => {
+    g.save(); g.beginPath(); g.rect(0, 0, W0, hz); g.clip(); drawCrop(g, skyNow, W0, hz, skyY(skyId)); g.restore();
+    let l = g.createLinearGradient(0, 0, 0, hz); l.addColorStop(0, 'rgba(0,0,0,.28)'); l.addColorStop(.35, 'rgba(0,0,0,.08)'); l.addColorStop(1, 'rgba(0,0,0,.08)'); g.fillStyle = l; g.fillRect(0, 0, W0, hz);
+    l = g.createLinearGradient(0, hz, 0, H0); l.addColorStop(0, mixc(d, m, .45)); l.addColorStop(.1, d); l.addColorStop(1, mixc(d, '#000000', .5)); g.fillStyle = l; g.fillRect(0, hz, W0, H0 - hz);
+    g.globalAlpha = .55; const s = H0 * .05; l = g.createLinearGradient(0, hz - s, 0, hz + s); const c = col(a).getStyle().replace('rgb(', 'rgba(').replace(')', ','); l.addColorStop(0, c + '0)'); l.addColorStop(.5, c + '1)'); l.addColorStop(1, c + '0)'); g.fillStyle = l; g.fillRect(0, hz - s, W0, s * 2); g.globalAlpha = 1; });
+  skyTexNow.generateMipmaps = false; skyTexNow.minFilter = T.LinearFilter;
 }
 function useSky(id) {
-  skyId = id; skyNow = skyT[id] || null; scene.background = skyNow || grad; scene.backgroundIntensity = skyNow ? .78 : 1; sun.visible = stars.visible = !skyNow; fitSky();
+  skyId = id; skyNow = skyT[id] || null; if (!skyNow) scene.background = grad; sun.visible = stars.visible = !skyNow; fitSky();
   if (!skyNow && skyHas.has(id)) tx('data', 'readonly', s => s.get('sky:' + id)).then(ab => ab && skyTex(id, ab)).catch(() => {});
 }
 const loadImg = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(0); }; i.src = u; });
-async function skyTex(id, ab) { const i = await loadImg(new Blob([ab], { type:'image/jpeg' })), t = new T.Texture(i); t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.needsUpdate = true; if (skyT[id]) skyT[id].dispose(); skyT[id] = t; if (skyId === id) useSky(id); }
+async function skyTex(id, ab) { skyT[id] = await loadImg(new Blob([ab], { type:'image/jpeg' })); if (skyId === id) useSky(id); }
 async function setSky(id, file) { // 縮到長邊 1600 再存，省空間
   const i = await loadImg(file), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
   const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)), ab = await b.arrayBuffer(); await skyTex(id, ab); skyHas.add(id);
   try { if (!await db) throw 0; await tx('data', 'readwrite', s => s.put(ab, 'sky:' + id)); return true; } catch (e) { return false; }
 }
-function delSky(id) { skyHas.delete(id); if (skyT[id]) { skyT[id].dispose(); delete skyT[id]; } if (skyId === id) useSky(id); tx('data', 'readwrite', s => s.delete('sky:' + id)).catch(() => {}); }
+function delSky(id) { skyHas.delete(id); delete skyT[id]; if (save.d.skyY) { delete save.d.skyY[id]; save.put(); } if (skyId === id) useSky(id); tx('data', 'readwrite', s => s.delete('sky:' + id)).catch(() => {}); }
 
 /* ---------- 狀態 ---------- */
 let sim, sel = Math.max(0, Math.min(5, save.d.sel === undefined ? 0 : save.d.sel | 0)), state = 'menu', prac = false, time = 0, camMix = 0, shake = 0, deadT = 0, rot = 0, stretch = 0, fresh = true, runs = 1, topSec = 0;
@@ -200,9 +210,10 @@ async function bufOf(t) {
 }
 let K = null; // 正在設定天空圖片的歌
 function openSky(id, name) { K = { id, name }; $('kT').textContent = name; $('kM').textContent = ''; $('sky').hidden = false; drawSky(); }
-function drawSky() { const t = skyT[K.id], has = skyHas.has(K.id); $('kP').innerHTML = ''; if (t) { const i = new Image(); i.src = pic(t.image); i.alt = '目前的天空圖片'; $('kP').append(i); } $('kP').hidden = !t; $('kD').hidden = !has; $('kL').textContent = has ? '換一張圖片' : '選圖片';
+function drawSky() { const t = skyT[K.id], has = skyHas.has(K.id); $('kP').hidden = $('kYw').hidden = !t; if (t) { $('kY').value = skyY(K.id); crop(); } $('kD').hidden = !has; $('kL').textContent = has ? '換一張圖片' : '選圖片';
   if (has && !t) { const id = K.id; tx('data', 'readonly', s => s.get('sky:' + id)).then(ab => ab && skyTex(id, ab)).then(() => { if (K.id === id && skyT[id]) drawSky(); }).catch(() => {}); } }
-const pic = im => { const c = document.createElement('canvas'), k = 480 / im.width; c.width = 480; c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8); };
+const crop = () => { const c = $('kC'); c.width = 640; c.height = Math.round(Math.min(560, 640 * innerHeight * HOR / innerWidth)); drawCrop(c.getContext('2d'), skyT[K.id], c.width, c.height, skyY(K.id)); };
+$('kY').oninput = () => { (save.d.skyY = save.d.skyY || {})[K.id] = +$('kY').value; crop(); }; $('kY').onchange = () => { save.put(); if (skyId === K.id) fitSky(); };
 $('bSky').onclick = () => openSky(LEVELS[sel].id, LEVELS[sel].song); $('sSky').onclick = () => openSky(S1.id, S1.name);
 $('kX').onclick = () => { $('sky').hidden = true; }; $('kD').onclick = () => { delSky(K.id); $('kM').textContent = '已換回原本的天空'; drawSky(); };
 $('kF').onchange = async e => { const f = e.target.files[0], id = K.id; e.target.value = ''; if (!f) return; $('kM').textContent = '處理中…'; try { const ok = await setSky(id, f); $('kM').textContent = ok ? '好了，玩這首歌就會看到' : '已套用，但這個瀏覽器不能存檔，關掉就會消失'; } catch (x) { $('kM').textContent = '這張圖打不開，請換 JPG 或 PNG'; } if (K.id === id) drawSky(); };

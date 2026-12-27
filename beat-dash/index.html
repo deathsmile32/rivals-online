@@ -71,7 +71,8 @@
 <section id="sky" class="sheet" hidden>
   <h2>天空圖片</h2>
   <p>只有「<span id="kT"></span>」這首歌會用這張圖。</p>
-  <div id="kP" hidden></div>
+  <div id="kP" hidden><canvas id="kC" role="img" aria-label="天空預覽"></canvas></div>
+  <label id="kYw" hidden>上下位置<input id="kY" type="range" min="0" max="100" value="40"></label>
   <label class="add"><span id="kL">選圖片</span><input id="kF" type="file" accept="image/*"></label>
   <p id="kM" role="status"></p>
   <p class="note">圖片只存在這台裝置，別人看不到。</p>
