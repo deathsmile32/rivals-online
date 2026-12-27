@@ -52,23 +52,25 @@ const rings = Array.from({ length:6 }, () => { const m = new T.Mesh(ringG, basic
 const ripple = (x, y, z, c, s) => { const r = rings[ri++ % 6]; r.position.set(x, y + .05, z); r.material.color.set(c); r.l = 1; r.sz = s; r.visible = true; };
 const NT = 36, towers = new T.InstancedMesh(boxG, basic(), NT * 2); towers.frustumCulled = false; scene.add(towers);
 const stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(Array.from({ length:260 }, () => { const a = Math.random() * 6.28, e = Math.random() * 1.3 + .02; return [Math.cos(a)*Math.cos(e)*120, Math.sin(e)*120, Math.sin(a)*Math.cos(e)*120]; }).flat(), 3)), new T.PointsMaterial({ size:2.2, sizeAttenuation:false, fog:false, transparent:true, opacity:.8 })); stars.frustumCulled = false; scene.add(stars);
-const sun = new T.Sprite(new T.SpriteMaterial({ fog:false, depthWrite:false, depthTest:false, transparent:true })); sun.renderOrder = -5; sun.position.set(0, 17, -130); cam.add(sun);
+const sun = new T.Sprite(new T.SpriteMaterial({ fog:false, depthWrite:false, depthTest:true, transparent:true })); sun.renderOrder = -5; sun.position.set(0, 17, -130); cam.add(sun);
 
 /* ---------- 關卡模型 ---------- */
 let W = null, C = LEVELS[2].c, lvCache = {};
 let custom = null; const defOf = i => i === 6 ? custom : LEVELS[i], cur = () => defOf(sel);
 const getLv = i => lvCache[i] || (lvCache[i] = build(defOf(i)));
 let world = new T.Group(); scene.add(world); const own = [];
+let grad = null;
 function theme(L) {
   C = L.c; const [d, m, a, b] = C, st = document.documentElement.style;
   st.setProperty('--d', d); st.setProperty('--m', m); st.setProperty('--a', a); st.setProperty('--b', b);
-  if (scene.background) scene.background.dispose();
-  scene.background = tex(4, 256, (g) => { const l = g.createLinearGradient(0,0,0,256); l.addColorStop(0, mixc(d,'#000000',.35)); l.addColorStop(.42, m); l.addColorStop(.5, mixc(m,a,.35)); l.addColorStop(.56, d); l.addColorStop(1, mixc(d,'#000000',.5)); g.fillStyle = l; g.fillRect(0,0,4,256); });
+  if (grad) grad.dispose();
+  grad = scene.background = tex(4, 256, (g) => { const l = g.createLinearGradient(0,0,0,256); l.addColorStop(0, mixc(d,'#000000',.35)); l.addColorStop(.42, m); l.addColorStop(.5, mixc(m,a,.35)); l.addColorStop(.56, d); l.addColorStop(1, mixc(d,'#000000',.5)); g.fillStyle = l; g.fillRect(0,0,4,256); });
   scene.fog.color.set(mixc(d, m, .55)); scene.fog.near = L.view * U * .55; scene.fog.far = L.view * U * 1.5 + 6;
   if (sun.material.map) sun.material.map.dispose();
   sun.material.map = tex(256, 256, (g) => { const r = g.createRadialGradient(128,128,60,128,128,128); r.addColorStop(0, a); r.addColorStop(1,'rgba(0,0,0,0)'); g.globalAlpha = .4; g.fillStyle = r; g.fillRect(0,0,256,256); g.globalAlpha = 1;
     const l = g.createLinearGradient(0,50,0,206); l.addColorStop(0, b); l.addColorStop(1, a); g.fillStyle = l; g.beginPath(); g.arc(128,128,78,0,7); g.fill(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 6; i++) g.fillRect(0, 132 + i * 13, 256, 2 + i * 1.5); });
   sun.material.needsUpdate = true;
+  useSky(L.sid || L.id);
   halo.material.color.set(a); shadow.material.color.set(b); trail.material.color.set(a); towers.material.color.set(mixc(d, m, .8)); stars.material.color.set(b);
   shipM.getObjectByName('hull').material.color.set(a); shipM.getObjectByName('fin').material.color.set(b);
 }
@@ -109,6 +111,25 @@ function buildWorld(lv) {
   if (lv.secs[lv.secs.length - 1].mode !== 'ball') { const g = new T.Mesh(boxG, dark); g.scale.set(4.4, .8, 60); g.position.set(0, -.4, -lv.total * U - 30); add(g, lv.total, lv.total + 10); }
   W = { lv, items };
 }
+
+/* ---------- 天空圖片：每首歌一張，只存在這個瀏覽器 ---------- */
+const skyT = {}, skyHas = new Set(); let skyNow = null, skyId = '';
+function fitSky() { // 圖片等比例放大到填滿畫面，多的裁掉
+  if (!skyNow) return; const i = skyNow.image, r = (i.width / i.height) / (innerWidth / innerHeight); skyNow.repeat.set(r > 1 ? 1 / r : 1, r > 1 ? 1 : r); skyNow.offset.set((1 - skyNow.repeat.x) / 2, (1 - skyNow.repeat.y) / 2);
+}
+function useSky(id) {
+  skyId = id; skyNow = skyT[id] || null; scene.background = skyNow || grad; scene.backgroundIntensity = skyNow ? .78 : 1; sun.visible = stars.visible = !skyNow; fitSky();
+  if (!skyNow && skyHas.has(id)) tx('data', 'readonly', s => s.get('sky:' + id)).then(ab => ab && skyTex(id, ab)).catch(() => {});
+}
+const loadImg = blob => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(0); }; i.src = u; });
+async function skyTex(id, ab) { const i = await loadImg(new Blob([ab], { type:'image/jpeg' })), t = new T.Texture(i); t.colorSpace = T.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.needsUpdate = true; if (skyT[id]) skyT[id].dispose(); skyT[id] = t; if (skyId === id) useSky(id); }
+async function setSky(id, file) { // 縮到長邊 1600 再存，省空間
+  const i = await loadImg(file), k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k));
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)), ab = await b.arrayBuffer(); await skyTex(id, ab); skyHas.add(id);
+  try { if (!await db) throw 0; await tx('data', 'readwrite', s => s.put(ab, 'sky:' + id)); return true; } catch (e) { return false; }
+}
+function delSky(id) { skyHas.delete(id); if (skyT[id]) { skyT[id].dispose(); delete skyT[id]; } if (skyId === id) useSky(id); tx('data', 'readwrite', s => s.delete('sky:' + id)).catch(() => {}); }
 
 /* ---------- 狀態 ---------- */
 let sim, sel = Math.max(0, Math.min(5, save.d.sel === undefined ? 0 : save.d.sel | 0)), state = 'menu', prac = false, time = 0, camMix = 0, shake = 0, deadT = 0, rot = 0, stretch = 0, fresh = true, runs = 1, topSec = 0;
@@ -177,7 +198,15 @@ async function bufOf(t) {
   if (hot && hot.id === t.id) return hot.buf; const ab = mem[t.id] || await tx('data', 'readonly', s => s.get(t.id)); if (!ab) throw 0;
   const buf = await decode(ab.slice(0)); hot = { id:t.id, buf }; return buf;
 }
-function libInit() { tx('meta', 'readonly', s => s.getAll()).then(r => { mine = (r || []).sort((a, b) => a.at - b.at); drawLib(); }).catch(() => {}); audio.lag = (save.d.lag || 0) / 1000; lagTxt(); }
+let K = null; // 正在設定天空圖片的歌
+function openSky(id, name) { K = { id, name }; $('kT').textContent = name; $('kM').textContent = ''; $('sky').hidden = false; drawSky(); }
+function drawSky() { const t = skyT[K.id], has = skyHas.has(K.id); $('kP').innerHTML = ''; if (t) { const i = new Image(); i.src = pic(t.image); i.alt = '目前的天空圖片'; $('kP').append(i); } $('kP').hidden = !t; $('kD').hidden = !has; $('kL').textContent = has ? '換一張圖片' : '選圖片';
+  if (has && !t) { const id = K.id; tx('data', 'readonly', s => s.get('sky:' + id)).then(ab => ab && skyTex(id, ab)).then(() => { if (K.id === id && skyT[id]) drawSky(); }).catch(() => {}); } }
+const pic = im => { const c = document.createElement('canvas'), k = 480 / im.width; c.width = 480; c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .8); };
+$('bSky').onclick = () => openSky(LEVELS[sel].id, LEVELS[sel].song); $('sSky').onclick = () => openSky(S1.id, S1.name);
+$('kX').onclick = () => { $('sky').hidden = true; }; $('kD').onclick = () => { delSky(K.id); $('kM').textContent = '已換回原本的天空'; drawSky(); };
+$('kF').onchange = async e => { const f = e.target.files[0], id = K.id; e.target.value = ''; if (!f) return; $('kM').textContent = '處理中…'; try { const ok = await setSky(id, f); $('kM').textContent = ok ? '好了，玩這首歌就會看到' : '已套用，但這個瀏覽器不能存檔，關掉就會消失'; } catch (x) { $('kM').textContent = '這張圖打不開，請換 JPG 或 PNG'; } if (K.id === id) drawSky(); };
+function libInit() { tx('data', 'readonly', s => s.getAllKeys()).then(r => { (r || []).forEach(k => { if (String(k).startsWith('sky:')) skyHas.add(k.slice(4)); }); if (skyHas.has(skyId)) useSky(skyId); }).catch(() => {}); tx('meta', 'readonly', s => s.getAll()).then(r => { mine = (r || []).sort((a, b) => a.at - b.at); drawLib(); }).catch(() => {}); audio.lag = (save.d.lag || 0) / 1000; lagTxt(); }
 const row = t => `<li class="${P.t === t ? 'now' : ''}"><button class="hit" data-p="${esc(t.id)}" aria-label="試聽 ${esc(t.name)}">${coverOf(t)}<span><b>${esc(t.name)}</b><small>${esc(t.by)}・${Math.round(t.bpm)} BPM・${mmss(t.dur)}</small></span></button><button class="play" data-g="${esc(t.id)}">玩</button></li>`;
 function drawLib() { if (!$('rec').innerHTML) $('rec').innerHTML = REC.map(t => `<li><a class="hit" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.name + ' ' + t.by)}">${coverOf(t)}<span><b>${esc(t.name)}</b><small>${esc(t.by)}・${t.bpm} BPM</small></span><i>去聽</i></a></li>`).join(''); $('pub').innerHTML = TRK.map(row).join(''); $('own').innerHTML = mine.map(row).join(''); $('ownE').hidden = mine.length > 0; drawNow(); }
 function drawNow() { const t = P.t; $('now').hidden = !t; if (!t) return; $('nCov').innerHTML = coverOf(t); $('nT').textContent = t.name; $('nP').innerHTML = P.on ? '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'; $('nP').setAttribute('aria-label', P.on ? '暫停' : '播放'); $('nD').textContent = mmss(t.dur); $('seek').max = Math.floor(t.dur); }
@@ -216,7 +245,7 @@ function drawSong() { const t = S1; $('sI').textContent = Math.round(t.bpm) + ' 
 async function goSong() {
   const t = S1; $('sGo').textContent = '準備中…'; await wait();
   try { const buf = await bufOf(t); if (!t.det) { t.det = analyse(buf); } if (S1 !== t || $('song').hidden) return;
-    custom = Core.songLevel(t.det, dif, t.dur > 70 ? len : 0, { key:t.id, name:t.name, dur:buf.duration }); custom.buf = buf; delete lvCache[6]; sel = 6; begin(0);
+    custom = Core.songLevel(t.det, dif, t.dur > 70 ? len : 0, { key:t.id, name:t.name, dur:buf.duration }); custom.buf = buf; custom.sid = t.id; delete lvCache[6]; sel = 6; begin(0);
   } catch (e) { $('song').hidden = true; msg('這首歌打不開，請重新加入。'); }
 }
 const lagTxt = () => { const v = save.d.lag || 0; $('lagV').textContent = (v > 0 ? '+' : '') + v + ' 毫秒'; };
@@ -229,7 +258,7 @@ $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; 
 $('sDif').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { dif = +b.dataset.d; drawSong(); } }; $('sLen').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { len = +b.dataset.l; drawSong(); } };
 $('sGo').onclick = goSong; $('sX').onclick = () => { $('song').hidden = true; };
 $('sHalf').onclick = () => { const t = S1, d = 30 / t.det.bpm, back = t.det.lead >= d; t.det.lead += back ? -d : d; if (back) t.det.half.unshift(0); else t.det.half.shift(); tx('meta', 'readwrite', s => s.put(t)).catch(() => {}); $('sHalf').textContent = '拍點已移半拍'; setTimeout(() => { $('sHalf').textContent = '拍點移半拍'; }, 1200); };
-$('sDel').onclick = () => { const t = S1; if ($('sDel').textContent !== '確定刪除？') { $('sDel').textContent = '確定刪除？'; return; } if (P.t === t) stopPlayer(); mine = mine.filter(x => x !== t); delete mem[t.id]; if (hot && hot.id === t.id) hot = null; tx('meta', 'readwrite', s => s.delete(t.id)).catch(() => {}); tx('data', 'readwrite', s => s.delete(t.id)).catch(() => {}); $('song').hidden = true; drawLib(); };
+$('sDel').onclick = () => { const t = S1; if ($('sDel').textContent !== '確定刪除？') { $('sDel').textContent = '確定刪除？'; return; } if (P.t === t) stopPlayer(); mine = mine.filter(x => x !== t); delete mem[t.id]; delSky(t.id); if (hot && hot.id === t.id) hot = null; tx('meta', 'readwrite', s => s.delete(t.id)).catch(() => {}); tx('data', 'readwrite', s => s.delete(t.id)).catch(() => {}); $('song').hidden = true; drawLib(); };
 
 /* ---------- 操作 ---------- */
 const keys = { l:false, r:false }; let pid = null, px = 0;
@@ -268,7 +297,7 @@ let vw = 0, vh = 0, last = performance.now();
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; tick(dt, now / 1000); if ($('lib').hidden) rend.render(scene, cam); }
 function tick(dt, now) {
   playerTick();
-  const w = innerWidth, h = innerHeight; if (w !== vw || h !== vh) { vw = w; vh = h; rend.setSize(w, h, false); cam.aspect = w / h; }
+  const w = innerWidth, h = innerHeight; if (w !== vw || h !== vh) { vw = w; vh = h; rend.setSize(w, h, false); cam.aspect = w / h; fitSky(); }
   const bps = sim.lv.def.bpm / 60, run = state === 'play' || ((state === 'menu' || state === 'load') && !sim.dead && !sim.won);
   if (run) {
     time += dt * bps; if (state === 'play') { audio.pump(); const ab = audio.beat(); if (ab !== null) { const df = ab - time; time += Math.abs(df) > .5 ? df : df * .12; } }
@@ -310,6 +339,6 @@ function tick(dt, now) {
   fl = Math.max(0, fl - dt * 2.2); $('flash').style.opacity = fl; if (tipT > 0) { tipT -= dt; if (tipT <= 0) $('tip').classList.remove('on'); }
   if (state !== 'menu' && state !== 'load') { const p = sim.won ? 1 : Math.min(1, sim.beat / sim.lv.total); $('pfill').style.transform = `scaleX(${p})`; const a = Math.floor(p * 100) + '%', b = String(sim.score); if ($('pct').textContent !== a) $('pct').textContent = a; if ($('score').textContent !== b) $('score').textContent = b; }
 }
-window.__g = { P, mine:() => mine, cur, seek(i, beat, st) { sel = i; load(i, 0, true); sim.advance(beat); time = sim.beat; sim.ev.length = 0; if (st) { $('menu').hidden = true; $('hud').hidden = false; state = 'play'; } }, get s() { return { state, mode:sim.mode, beat:sim.beat, dead:sim.dead, why:sim.why, x:sim.x }; }, sim:() => sim };
+window.__g = { P, mine:() => mine, cur, sky:() => [skyId, !!skyNow, [...skyHas]], seek(i, beat, st) { sel = i; load(i, 0, true); sim.advance(beat); time = sim.beat; sim.ev.length = 0; if (st) { $('menu').hidden = true; $('hud').hidden = false; state = 'play'; } }, get s() { return { state, mode:sim.mode, beat:sim.beat, dead:sim.dead, why:sim.why, x:sim.x }; }, sim:() => sim };
 libInit(); snd(); cards(); load(sel, 0, true); audio.prep(cur()); requestAnimationFrame(frame);
 }

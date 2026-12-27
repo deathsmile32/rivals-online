@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>幻音衝刺</title>
-<meta name="claude:search" content="幻音衝刺, a neon 3D rhythm game in Traditional Chinese for phone and computer. Steer a bouncing ball left and right to land on tiles exactly on the beat, avoiding spiked tiles. Six selectable difficulty levels from 簡單 to 深淵, each with its own song and colours, plus a practice mode, a music library to preview songs, and a way to load your own audio file and get a level made from its beat. A tile-hop style music game.">
+<meta name="claude:search" content="幻音衝刺, a neon 3D rhythm game in Traditional Chinese for phone and computer. Steer a bouncing ball left and right to land on tiles exactly on the beat, avoiding spiked tiles. Six selectable difficulty levels from 簡單 to 深淵, each with its own song and colours, plus a practice mode, a music library to preview songs, and a way to load your own audio file and get a level made from its beat. Each song can have a picture of the player's own as its sky. A tile-hop style music game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="description" content="左右滑動，讓球跟著 Funk 節拍踩磚塊。六種難度，還能用自己的歌玩。">
 <link rel="icon" href="../icon-192.png">
@@ -30,6 +30,7 @@
   <div class="opts">
     <button id="bPrac" aria-pressed="false">練習模式</button>
     <button id="bSnd" aria-pressed="true">聲音</button>
+    <button id="bSky">天空圖片</button>
     <button id="bHow">玩法</button>
   </div>
 </main>
@@ -63,7 +64,19 @@
   <div id="sDif" class="chips"></div>
   <div id="sLen" class="chips"></div>
   <button id="sGo" class="go">開始</button>
+  <button id="sSky" class="alt">天空圖片</button>
   <div class="two"><button id="sHalf">拍點移半拍</button><button id="sDel">刪除這首</button><button id="sX">返回</button></div>
+</section>
+
+<section id="sky" class="sheet" hidden>
+  <h2>天空圖片</h2>
+  <p>只有「<span id="kT"></span>」這首歌會用這張圖。</p>
+  <div id="kP" hidden></div>
+  <label class="add"><span id="kL">選圖片</span><input id="kF" type="file" accept="image/*"></label>
+  <p id="kM" role="status"></p>
+  <p class="note">圖片只存在這台裝置，別人看不到。</p>
+  <button id="kX" class="go">完成</button>
+  <button id="kD" class="alt">移除圖片</button>
 </section>
 
 <section id="panel" class="sheet" hidden>

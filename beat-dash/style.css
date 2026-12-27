@@ -72,6 +72,7 @@ li.now b{color:var(--b)}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}.chips button{background:#0007;border:2px solid transparent;border-radius:10px;font-weight:900;padding:4px 2px;line-height:1.3;font-size:15px}.chips small{display:block;font-size:13px;font-weight:500;opacity:.85}
 .chips button[aria-pressed=true]{border-color:var(--c,var(--b));background:color-mix(in srgb,var(--c,var(--b)) 32%,var(--d))}
 .two{display:flex;gap:6px;margin-top:8px}.two button{flex:1;padding:0 2px;font-size:15px}
+#kP img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin:6px 0}#kM{min-height:25px;margin:8px 0;font-weight:900;color:var(--b)}#sky p{margin:6px 0}#sky{z-index:2}#song .alt{margin-top:4px}.opts button{padding:0 2px}
 .lag{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:14px}.lag button{width:52px;background:#0007;border-radius:10px;font-size:22px}.lag b{width:92px}
 @media(max-height:700px){#menu{gap:8px;padding-top:10px}.card svg{width:36px;height:36px}.card{padding:7px 4px}.go{min-height:50px}#song .cov{width:70px;height:70px}}
 @media(max-height:520px){#menu{max-width:760px;gap:8px;padding:10px 16px}#menu h1{font-size:36px}#cards{grid-template-columns:repeat(6,minmax(0,1fr))}.card svg{width:32px;height:32px}.go{min-height:46px}#pBig{font-size:40px}.sheet{padding:14px 20px}.row{margin-top:0}#score{font-size:28px}}
